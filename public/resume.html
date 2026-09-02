@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CV - Osama Mohamed Zaitoun</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 0;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      color: #1e293b;
+      background-color: #ffffff;
+      width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto;
+      padding: 36px 48px;
+      line-height: 1.45;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* HEADER */
+    .header {
+      margin-bottom: 14px;
+    }
+    .header h1 {
+      font-size: 26px;
+      font-weight: 800;
+      color: #0f2c59;
+      letter-spacing: 0.5px;
+      margin-bottom: 2px;
+      text-transform: uppercase;
+    }
+    .header .tagline {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: #0284c7;
+      margin-bottom: 6px;
+    }
+    .header .contact-line {
+      font-size: 11px;
+      color: #475569;
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-weight: 500;
+    }
+    .header .contact-line a {
+      color: #0284c7;
+      text-decoration: none;
+    }
+    .header-divider {
+      height: 2px;
+      background-color: #0f2c59;
+      margin-top: 10px;
+      margin-bottom: 14px;
+      border: none;
+    }
+
+    /* SECTION HEADERS */
+    .section-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: #0f2c59;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-top: 14px;
+      margin-bottom: 8px;
+      padding-bottom: 3px;
+      border-bottom: 1px solid #cbd5e1;
+    }
+
+    /* SECTION 1: SUMMARY */
+    .summary-text {
+      font-size: 11px;
+      color: #334155;
+      line-height: 1.55;
+      text-align: justify;
+    }
+
+    /* SECTION 2: EDUCATION */
+    .edu-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 2px;
+    }
+    .edu-school {
+      font-size: 12px;
+      font-weight: 700;
+      color: #0f2c59;
+    }
+    .edu-date {
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+    }
+    .edu-degree {
+      font-size: 11px;
+      font-style: italic;
+      color: #475569;
+    }
+
+    /* SECTION 3: SKILLS GRID */
+    .skills-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+    .skills-table td {
+      padding: 3px 0;
+      vertical-align: top;
+    }
+    .skills-label {
+      width: 130px;
+      font-weight: 700;
+      color: #0f2c59;
+    }
+    .skills-val {
+      color: #334155;
+    }
+
+    /* SECTION 4: PROJECTS */
+    .project-item {
+      margin-bottom: 10px;
+    }
+    .project-header {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .project-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: #0f2c59;
+    }
+    .project-url {
+      font-size: 10.5px;
+      font-style: italic;
+      color: #0284c7;
+      text-decoration: none;
+    }
+    .project-stack {
+      font-size: 10px;
+      color: #64748b;
+      margin-top: 1px;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    .project-bullets {
+      list-style-type: disc;
+      padding-left: 16px;
+      font-size: 10.5px;
+      color: #334155;
+      line-height: 1.45;
+    }
+    .project-bullets li {
+      margin-bottom: 2px;
+    }
+
+    /* SECTION 5: CERTIFICATIONS */
+    .cert-item {
+      margin-bottom: 8px;
+    }
+    .cert-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+    .cert-name {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #0f2c59;
+    }
+    .cert-date {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #475569;
+    }
+    .cert-issuer {
+      font-size: 10.5px;
+      font-style: italic;
+      color: #64748b;
+    }
+
+    /* SECTION 6: SOFT SKILLS */
+    .soft-skills-line {
+      font-size: 11px;
+      color: #334155;
+      font-weight: 500;
+    }
+
+    @media print {
+      body {
+        width: 100%;
+        padding: 24px 36px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <div class="header">
+    <h1>OSAMA MOHAMED ZAITOUN</h1>
+    <div class="tagline">Cybersecurity Student &amp; Full Stack Web Developer</div>
+    <div class="contact-line">
+      <span>Phone: +20 1556701167</span>
+      <span>Email: osama.mohamedr3d33@gmail.com</span>
+      <span>Portfolio: <a href="https://edku-overseas.com" target="_blank">edku-overseas.com</a></span>
+      <span>GitHub: <a href="https://github.com/osama-mohamed" target="_blank">github.com/osama-mohamed</a></span>
+    </div>
+    <hr class="header-divider"/>
+  </div>
+
+  <!-- SUMMARY -->
+  <div class="section-title">PROFESSIONAL SUMMARY</div>
+  <p class="summary-text">
+    Driven Cybersecurity student and Full-Stack Developer with practical experience in web application engineering, workflow automation, and business system deployment. Proficient in building modern, responsive applications using React and Node.js alongside automating complex operational tasks with Python. Passionate about software engineering, network security, and delivering production-ready digital solutions for growing enterprises.
+  </p>
+
+  <!-- EDUCATION -->
+  <div class="section-title">EDUCATION</div>
+  <div class="edu-row">
+    <span class="edu-school">Elsewedy University of Technology (SUT)</span>
+    <span class="edu-date">Expected Graduation: 2027</span>
+  </div>
+  <div class="edu-degree">Bachelor of Engineering Technology &ndash; Cybersecurity</div>
+
+  <!-- TECHNICAL SKILLS -->
+  <div class="section-title">TECHNICAL SKILLS</div>
+  <table class="skills-table">
+    <tr>
+      <td class="skills-label">Programming</td>
+      <td class="skills-val">Python, JavaScript (ES6+), SQL, HTML5, CSS3</td>
+    </tr>
+    <tr>
+      <td class="skills-label">Front-End</td>
+      <td class="skills-val">React.js, Vite, Tailwind CSS, Responsive Web Design</td>
+    </tr>
+    <tr>
+      <td class="skills-label">Back-End</td>
+      <td class="skills-val">Node.js, Express.js, RESTful APIs, JWT Authentication</td>
+    </tr>
+    <tr>
+      <td class="skills-label">Database</td>
+      <td class="skills-val">PostgreSQL, Prisma ORM, SQL Query Indexing</td>
+    </tr>
+    <tr>
+      <td class="skills-label">Cybersecurity</td>
+      <td class="skills-val">Networking Fundamentals, Linux Basics, Python Automation, OWASP Top 10 Hardening</td>
+    </tr>
+    <tr>
+      <td class="skills-label">Tools &amp; Platforms</td>
+      <td class="skills-val">Git, GitHub, VS Code, Postman, Vercel, Supabase</td>
+    </tr>
+  </table>
+
+  <!-- KEY PROJECTS -->
+  <div class="section-title">KEY PROJECTS</div>
+  
+  <div class="project-item">
+    <div class="project-header">
+      <span class="project-title">Ryan Trading Business Website</span>
+      <a href="https://edku-overseas.com" target="_blank" class="project-url">edku-overseas.com</a>
+    </div>
+    <div class="project-stack">Tech Stack: React, Node.js, PostgreSQL, Prisma ORM, Tailwind CSS</div>
+    <ul class="project-bullets">
+      <li>Engineered a full-stack web application for an international import &amp; export enterprise.</li>
+      <li>Built responsive UI components, product management workflows, and corporate profile modules.</li>
+      <li>Developed and integrated REST APIs connected to PostgreSQL via Prisma ORM.</li>
+    </ul>
+  </div>
+
+  <div class="project-item">
+    <div class="project-header">
+      <span class="project-title">Codexa Portfolio &amp; Agency Platform</span>
+      <a href="https://github.com/osama-mohamed/codexa-agency-platform" target="_blank" class="project-url">github.com/osama-mohamed/codexa-agency-platform</a>
+    </div>
+    <div class="project-stack">Tech Stack: React, Vite, Tailwind CSS, Vercel</div>
+    <ul class="project-bullets">
+      <li>Designed and built an interactive personal portfolio featuring bilingual support (Arabic &amp; English).</li>
+      <li>Implemented modern visual UI animations, custom cost calculator, and consultation booking engine.</li>
+    </ul>
+  </div>
+
+  <div class="project-item">
+    <div class="project-header">
+      <span class="project-title">Python Workflow Automation Suite</span>
+      <a href="https://github.com/osama-mohamed/python-automation-suite" target="_blank" class="project-url">github.com/osama-mohamed/python-automation-suite</a>
+    </div>
+    <div class="project-stack">Tech Stack: Python, Selenium, BeautifulSoup, Pandas, REST APIs</div>
+    <ul class="project-bullets">
+      <li>Developed custom Python scripts to automate repetitive operational processes and daily workflows.</li>
+      <li>Built utility tools for efficient data processing, web scraping pipelines, and automated task execution.</li>
+    </ul>
+  </div>
+
+  <!-- CERTIFICATIONS -->
+  <div class="section-title">CERTIFICATIONS</div>
+  
+  <div class="cert-item">
+    <div class="cert-row">
+      <span class="cert-name">Network Addressing and Basic Troubleshooting</span>
+      <span class="cert-date">May 2026</span>
+    </div>
+    <div class="cert-issuer">Cisco Networking Academy &ndash; Elsewedy University of Technology</div>
+  </div>
+
+  <div class="cert-item">
+    <div class="cert-row">
+      <span class="cert-name">Programming Using Python Language</span>
+      <span class="cert-date">October 2023</span>
+    </div>
+    <div class="cert-issuer">Arab Academy for Science, Technology &amp; Maritime Transport (AASTMT)</div>
+  </div>
+
+  <!-- SOFT SKILLS -->
+  <div class="section-title">SOFT SKILLS</div>
+  <div class="soft-skills-line">
+    Problem Solving &bull; Communication &bull; Teamwork &bull; Time Management &bull; Fast Learner &bull; Attention to Detail
+  </div>
+
+</body>
+</html>
