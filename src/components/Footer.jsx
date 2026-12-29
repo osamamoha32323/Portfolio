@@ -1,11 +1,63 @@
 import React from 'react';
 import { useLanguage } from '../context/LanguageContext';
-import { portfolioData } from '../data/portfolioData';
+import { usePortfolioData } from '../context/PortfolioDataContext';
 import { GithubIcon, LinkedinIcon } from './SocialIcons';
-import { Mail, MessageCircle, Download } from 'lucide-react';
+import { Mail, MessageCircle, Briefcase } from 'lucide-react';
+import { normalizeExternalUrl } from '../utils/urlHelpers';
 
 export const Footer = () => {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const { portfolioData } = usePortfolioData();
+  const isAr = lang === 'ar';
+
+  const info = portfolioData?.personalInfo || {};
+  const displayName = info.name || 'Osama Mohamed Zaitoun';
+  const brandName = isAr ? (info.brandNameAr || info.brandName || t('nav.brand')) : (info.brandName || t('nav.brand'));
+  const tagline = isAr ? (info.titleAr || t('hero.tagline')) : (info.title || t('hero.tagline'));
+
+  const githubUrl = normalizeExternalUrl(info.github);
+  const linkedinUrl = normalizeExternalUrl(info.linkedin);
+  const whatsappUrl = normalizeExternalUrl(info.whatsapp);
+  const upworkUrl = normalizeExternalUrl(info.upwork);
+  const email = (info.email || '').trim();
+
+  const socialItems = [
+    githubUrl && {
+      key: 'github',
+      href: githubUrl,
+      label: 'GitHub',
+      icon: <GithubIcon size={20} />,
+      external: true,
+    },
+    linkedinUrl && {
+      key: 'linkedin',
+      href: linkedinUrl,
+      label: 'LinkedIn',
+      icon: <LinkedinIcon size={20} />,
+      external: true,
+    },
+    whatsappUrl && {
+      key: 'whatsapp',
+      href: whatsappUrl,
+      label: 'WhatsApp',
+      icon: <MessageCircle size={20} />,
+      external: true,
+    },
+    upworkUrl && {
+      key: 'upwork',
+      href: upworkUrl,
+      label: 'Upwork',
+      icon: <Briefcase size={20} />,
+      external: true,
+    },
+    email && {
+      key: 'email',
+      href: `mailto:${email}`,
+      label: 'Email',
+      icon: <Mail size={20} />,
+      external: false,
+    },
+  ].filter(Boolean);
 
   return (
     <footer
@@ -24,93 +76,43 @@ export const Footer = () => {
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
-          gap: '30px',
+          gap: '26px',
           textAlign: 'center',
         }}
       >
         {/* Brand */}
         <h2 style={{ fontSize: '1.8rem', fontWeight: 800 }}>
-          <span className="gradient-text">{portfolioData.personalInfo.name}</span>
+          <span className="gradient-text">{displayName}</span>
         </h2>
 
-        <p style={{ color: 'var(--text-secondary)', maxWidth: '550px', fontSize: '0.95rem' }}>
-          {t("hero.tagline")}
+        <p style={{ color: 'var(--text-secondary)', maxWidth: '580px', fontSize: '0.95rem' }}>
+          {tagline}
         </p>
 
-        {/* Social Icons */}
-        <div style={{ display: 'flex', gap: '16px' }}>
-          <a
-            href={portfolioData.personalInfo.github}
-            target="_blank"
-            rel="noreferrer"
-            style={{
-              background: 'var(--bg-glass)',
-              border: '1px solid var(--border-color)',
-              color: 'var(--text-primary)',
-              padding: '12px',
-              borderRadius: '50%',
-              display: 'flex',
-              transition: 'var(--transition-smooth)',
-            }}
-          >
-            <GithubIcon size={20} />
-          </a>
-
-          <a
-            href={portfolioData.personalInfo.linkedin}
-            target="_blank"
-            rel="noreferrer"
-            style={{
-              background: 'var(--bg-glass)',
-              border: '1px solid var(--border-color)',
-              color: 'var(--text-primary)',
-              padding: '12px',
-              borderRadius: '50%',
-              display: 'flex',
-              transition: 'var(--transition-smooth)',
-            }}
-          >
-            <LinkedinIcon size={20} />
-          </a>
-
-          <a
-            href={portfolioData.personalInfo.upwork}
-            target="_blank"
-            rel="noreferrer"
-            style={{
-              background: 'var(--bg-glass)',
-              border: '1px solid var(--border-color)',
-              color: 'var(--text-primary)',
-              padding: '12px',
-              borderRadius: '50%',
-              display: 'flex',
-              transition: 'var(--transition-smooth)',
-            }}
-          >
-            <MessageCircle size={20} />
-          </a>
-
-          <a
-            href={`mailto:${portfolioData.personalInfo.email}`}
-            style={{
-              background: 'var(--bg-glass)',
-              border: '1px solid var(--border-color)',
-              color: 'var(--text-primary)',
-              padding: '12px',
-              borderRadius: '50%',
-              display: 'flex',
-              transition: 'var(--transition-smooth)',
-            }}
-          >
-            <Mail size={20} />
-          </a>
-        </div>
+        {/* Live Social Icons from Database */}
+        {socialItems.length > 0 && (
+          <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', justifyContent: 'center' }}>
+            {socialItems.map((item) => (
+              <a
+                key={item.key}
+                href={item.href}
+                target={item.external ? '_blank' : undefined}
+                rel={item.external ? 'noopener noreferrer' : undefined}
+                aria-label={item.label}
+                title={item.label}
+                className="footer-social-btn"
+              >
+                {item.icon}
+              </a>
+            ))}
+          </div>
+        )}
 
         <hr style={{ width: '100%', borderColor: 'var(--border-color)', margin: '10px 0' }} />
 
         {/* Copyright */}
         <div style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
-          © {new Date().getFullYear()} {portfolioData.personalInfo.name}. {t("footer.rights")} {t("footer.designedBy")}
+          © {new Date().getFullYear()} {displayName}. {t('footer.rights')} {t('footer.designedBy')} {brandName}.
         </div>
       </div>
     </footer>

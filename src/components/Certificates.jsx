@@ -1,45 +1,57 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { usePortfolioData } from '../context/PortfolioDataContext';
 import { ShieldCheck, Eye, X } from 'lucide-react';
+import { normalizeAssetUrl } from '../utils/urlHelpers';
 
 export const Certificates = () => {
   const { t, lang } = useLanguage();
   const { portfolioData } = usePortfolioData();
   const [selectedCertImage, setSelectedCertImage] = useState(null);
 
-  // Lock body scroll when modal is open
-  React.useEffect(() => {
-    if (selectedCertImage) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
-    }
+  // Lock body scroll & support Escape key when modal is open
+  useEffect(() => {
+    if (!selectedCertImage) return;
+    document.body.style.overflow = 'hidden';
+    const handleKey = (e) => {
+      if (e.key === 'Escape') setSelectedCertImage(null);
+    };
+    window.addEventListener('keydown', handleKey);
     return () => {
       document.body.style.overflow = 'unset';
+      window.removeEventListener('keydown', handleKey);
     };
   }, [selectedCertImage]);
+
+  const certificates = portfolioData?.realCertificates || [];
+
+  const getFallbackImage = (cert) => {
+    if (cert?.id === 'aastmt-python') return '/images/cert-python-aastmt.png';
+    return '/images/cert-cisco-networking.png';
+  };
 
   return (
     <section id="certificates" className="section-container" style={{ paddingTop: '40px' }}>
       <div className="section-header">
-        <h2>{t("certificates.title")}</h2>
-        <p>{t("certificates.subtitle")}</p>
+        <h2>{t('certificates.title')}</h2>
+        <p>{t('certificates.subtitle')}</p>
       </div>
 
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
           gap: '28px',
         }}
       >
-        {portfolioData.realCertificates.map((cert) => {
-          const title = lang === 'ar' ? cert.titleAr : cert.titleEn;
+        {certificates.map((cert, idx) => {
+          const title = lang === 'ar' ? (cert.titleAr || cert.titleEn) : (cert.titleEn || cert.titleAr);
+          const fallbackImg = getFallbackImage(cert);
+          const certImg = normalizeAssetUrl(cert.image, fallbackImg);
 
           return (
-            <div key={cert.id} className="glass-card" style={{ padding: '0', overflow: 'hidden' }}>
+            <div key={cert.id || idx} className="glass-card" style={{ padding: '0', overflow: 'hidden' }}>
               {/* Certificate Image Thumbnail */}
               <div
                 style={{
@@ -57,11 +69,12 @@ export const Certificates = () => {
                 onClick={() => setSelectedCertImage(cert)}
               >
                 <img
-                  src={cert.image || '/images/cert-cisco-networking.png'}
+                  src={certImg}
                   alt={title}
+                  loading="lazy"
                   onError={(e) => {
-                    e.target.onerror = null;
-                    e.target.src = 'https://images.unsplash.com/photo-1589330694653-ded6df03f754?q=80&w=800&auto=format&fit=crop';
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = fallbackImg;
                   }}
                   style={{
                     maxWidth: '100%',
@@ -70,8 +83,8 @@ export const Certificates = () => {
                     borderRadius: 'var(--radius-sm)',
                     transition: 'transform 0.4s ease',
                   }}
-                  onMouseEnter={(e) => (e.target.style.transform = 'scale(1.03)')}
-                  onMouseLeave={(e) => (e.target.style.transform = 'scale(1)')}
+                  onMouseEnter={(e) => (e.currentTarget.style.transform = 'scale(1.03)')}
+                  onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
                 />
                 <div
                   style={{
@@ -95,7 +108,7 @@ export const Certificates = () => {
                     style={{ padding: '8px 16px', fontSize: '0.82rem' }}
                   >
                     <Eye size={16} />
-                    <span>{lang === 'ar' ? 'عرض الشهادة بالكامل' : 'View Full Certificate'}</span>
+                    <span>{t('certificates.viewCredential')}</span>
                   </span>
                 </div>
               </div>
@@ -122,7 +135,13 @@ export const Certificates = () => {
                     marginBottom: '16px',
                   }}
                 >
-                  Date: {cert.date} | ID: {cert.credentialId}
+                  {cert.date && (
+                    <span>{t('certificates.dateLabel')}: {cert.date}</span>
+                  )}
+                  {cert.date && cert.credentialId && <span> | </span>}
+                  {cert.credentialId && (
+                    <span>{t('certificates.idLabel')}: {cert.credentialId}</span>
+                  )}
                 </div>
 
                 <div
@@ -143,7 +162,7 @@ export const Certificates = () => {
                     }}
                   >
                     <ShieldCheck size={16} />
-                    <span>Official Credential</span>
+                    <span>{t('certificates.officialCredential')}</span>
                   </span>
                 </div>
               </div>
@@ -162,7 +181,7 @@ export const Certificates = () => {
             right: 0,
             bottom: 0,
             zIndex: 99999999,
-            background: 'rgba(3, 5, 10, 0.98)',
+            background: 'rgba(3, 5, 10, 0.96)',
             backdropFilter: 'blur(20px)',
             WebkitBackdropFilter: 'blur(20px)',
             display: 'flex',
@@ -223,11 +242,11 @@ export const Certificates = () => {
             onClick={(e) => e.stopPropagation()}
           >
             <img
-              src={selectedCertImage.image || '/images/cert-cisco-networking.png'}
-              alt={selectedCertImage.titleEn}
+              src={normalizeAssetUrl(selectedCertImage.image, getFallbackImage(selectedCertImage))}
+              alt={selectedCertImage.titleEn || selectedCertImage.titleAr}
               onError={(e) => {
-                e.target.onerror = null;
-                e.target.src = 'https://images.unsplash.com/photo-1589330694653-ded6df03f754?q=80&w=800&auto=format&fit=crop';
+                e.currentTarget.onerror = null;
+                e.currentTarget.src = getFallbackImage(selectedCertImage);
               }}
               style={{
                 maxWidth: '92vw',

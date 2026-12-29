@@ -2,17 +2,33 @@ import React from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { usePortfolioData } from '../context/PortfolioDataContext';
 import { ArrowRight, Download, CalendarCheck, MapPin, Sparkles } from 'lucide-react';
+import { normalizeAssetUrl } from '../utils/urlHelpers';
 
 export const Hero = () => {
   const { t, lang } = useLanguage();
   const { portfolioData } = usePortfolioData();
 
   const isAr = lang === 'ar';
-  const title = isAr ? (portfolioData.personalInfo.titleAr || t("hero.tagline")) : (portfolioData.personalInfo.title || t("hero.tagline"));
-  const subtitle = isAr ? (portfolioData.personalInfo.subtitleAr || t("hero.subtitle")) : (portfolioData.personalInfo.subtitle || t("hero.subtitle"));
-  const availability = isAr ? (portfolioData.personalInfo.availabilityAr || t("hero.availability")) : (portfolioData.personalInfo.availability || t("hero.availability"));
-  const location = isAr ? (portfolioData.personalInfo.locationAr || t("hero.location")) : (portfolioData.personalInfo.location || t("hero.location"));
-  const brandName = isAr ? (portfolioData.personalInfo.brandNameAr || portfolioData.personalInfo.brandName || t("hero.name")) : (portfolioData.personalInfo.brandName || t("hero.name"));
+  const info = portfolioData?.personalInfo || {};
+
+  const title = isAr ? (info.titleAr || t('hero.tagline')) : (info.title || t('hero.tagline'));
+  const subtitle = isAr ? (info.subtitleAr || t('hero.subtitle')) : (info.subtitle || t('hero.subtitle'));
+  const availability = isAr
+    ? (info.availabilityAr || info.availability || t('hero.availability'))
+    : (info.availability || t('hero.availability'));
+  const location = isAr
+    ? (info.locationAr || info.location || t('hero.location'))
+    : (info.location || t('hero.location'));
+  const brandName = isAr
+    ? (info.brandNameAr || info.brandName || t('hero.name'))
+    : (info.brandName || t('hero.name'));
+  const heroTechHighlight =
+    info.heroTechHighlight || 'React.js • Node.js • Express.js • PostgreSQL • Prisma • Docker • Python';
+
+  const bannerUrl = normalizeAssetUrl(info.linkedinBanner, '/images/linkedin-banner.png');
+  const suitUrl = normalizeAssetUrl(info.suitImage, '/images/osama-suit.png');
+  const resumeUrl = normalizeAssetUrl(info.resumePdfUrl, '/resume.pdf');
+  const isExternalResume = /^https?:\/\//i.test(resumeUrl);
 
   return (
     <section
@@ -37,11 +53,11 @@ export const Hero = () => {
           }}
         >
           <img
-            src={portfolioData.personalInfo?.linkedinBanner || '/images/linkedin-banner.png'}
-            alt="Osama Mohamed Full Stack Web Developer & Cybersecurity Banner"
+            src={bannerUrl}
+            alt={`${brandName} Cover Banner`}
             onError={(e) => {
-              e.target.onerror = null;
-              e.target.src = '/images/linkedin-banner.png';
+              e.currentTarget.onerror = null;
+              e.currentTarget.src = '/images/linkedin-banner.png';
             }}
             style={{
               width: '100%',
@@ -79,8 +95,12 @@ export const Hero = () => {
               }}
             >
               <img
-                src={portfolioData.personalInfo.suitImage}
-                alt={portfolioData.personalInfo.name}
+                src={suitUrl}
+                alt={info.name || brandName}
+                onError={(e) => {
+                  e.currentTarget.onerror = null;
+                  e.currentTarget.src = '/images/osama-suit.png';
+                }}
                 style={{
                   width: '100%',
                   height: '100%',
@@ -102,36 +122,38 @@ export const Hero = () => {
                 flexWrap: 'wrap',
               }}
             >
-              <h1 style={{ fontSize: '2.5rem', fontWeight: 800 }}>
+              <h1 style={{ fontSize: 'clamp(1.85rem, 4vw, 2.5rem)', fontWeight: 800 }}>
                 {brandName}
               </h1>
 
               {/* Availability Badge */}
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  background: 'rgba(34, 197, 94, 0.1)',
-                  border: '1px solid rgba(34, 197, 94, 0.3)',
-                  color: '#22c55e',
-                  padding: '4px 14px',
-                  borderRadius: 'var(--radius-full)',
-                  fontSize: '0.84rem',
-                  fontWeight: 700,
-                }}
-              >
+              {availability && (
                 <span
                   style={{
-                    width: '8px',
-                    height: '8px',
-                    borderRadius: '50%',
-                    backgroundColor: '#22c55e',
-                    boxShadow: '0 0 8px #22c55e',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    background: 'rgba(34, 197, 94, 0.1)',
+                    border: '1px solid rgba(34, 197, 94, 0.3)',
+                    color: '#22c55e',
+                    padding: '4px 14px',
+                    borderRadius: 'var(--radius-full)',
+                    fontSize: '0.84rem',
+                    fontWeight: 700,
                   }}
-                />
-                <span>{availability}</span>
-              </span>
+                >
+                  <span
+                    style={{
+                      width: '8px',
+                      height: '8px',
+                      borderRadius: '50%',
+                      backgroundColor: '#22c55e',
+                      boxShadow: '0 0 8px #22c55e',
+                    }}
+                  />
+                  <span>{availability}</span>
+                </span>
+              )}
             </div>
 
             {/* Headline Roles */}
@@ -158,7 +180,7 @@ export const Hero = () => {
                 fontSize: '1.05rem',
                 maxWidth: '850px',
                 marginBottom: '24px',
-                lineHeight: 1.6,
+                lineHeight: 1.65,
                 fontWeight: 500,
               }}
             >
@@ -170,7 +192,7 @@ export const Hero = () => {
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: '20px',
+                gap: '16px',
                 marginBottom: '28px',
                 fontSize: '0.9rem',
                 color: 'var(--text-muted)',
@@ -182,7 +204,7 @@ export const Hero = () => {
               </span>
               <span>•</span>
               <span style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--accent-violet)' }}>
-                <Sparkles size={16} /> React • Node.js • Python • PostgreSQL • Security
+                <Sparkles size={16} /> {heroTechHighlight}
               </span>
             </div>
 
@@ -197,34 +219,23 @@ export const Hero = () => {
             >
               <a href="#contact" className="btn-primary">
                 <CalendarCheck size={18} />
-                <span>{t("hero.ctaContact")}</span>
+                <span>{t('hero.ctaContact')}</span>
               </a>
 
               <a href="#projects" className="btn-secondary">
-                <span>{t("hero.ctaProjects")}</span>
-                <ArrowRight size={18} />
+                <span>{t('hero.ctaProjects')}</span>
+                <ArrowRight size={18} className="rtl-flip" />
               </a>
 
               <a
-                href={portfolioData?.personalInfo?.resumePdfUrl || "/resume.pdf"}
-                download="Osama_Mohamed_Resume.pdf"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  color: 'var(--text-secondary)',
-                  textDecoration: 'none',
-                  fontSize: '0.92rem',
-                  fontWeight: 600,
-                  padding: '12px 18px',
-                  borderRadius: 'var(--radius-full)',
-                  transition: 'var(--transition-smooth)',
-                }}
-                onMouseEnter={(e) => (e.target.style.color = 'var(--accent-cyan)')}
-                onMouseLeave={(e) => (e.target.style.color = 'var(--text-secondary)')}
+                href={resumeUrl}
+                download={!isExternalResume ? 'Osama_Mohamed_Zaitoun_CV.pdf' : undefined}
+                target={isExternalResume ? '_blank' : undefined}
+                rel={isExternalResume ? 'noopener noreferrer' : undefined}
+                className="hero-cv-link"
               >
                 <Download size={18} />
-                <span>{t("hero.downloadCv")}</span>
+                <span>{t('hero.downloadCv')}</span>
               </a>
             </div>
           </div>

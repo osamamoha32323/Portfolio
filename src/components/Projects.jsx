@@ -1,37 +1,46 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { usePortfolioData } from '../context/PortfolioDataContext';
-import { ProjectModal } from './ProjectModal';
 import { GithubIcon } from './SocialIcons';
-import { ExternalLink, FileText, Star } from 'lucide-react';
+import { ExternalLink, Star } from 'lucide-react';
+import { normalizeExternalUrl, normalizeAssetUrl } from '../utils/urlHelpers';
+
+const FALLBACK_PROJECT_IMG =
+  'https://images.unsplash.com/photo-1460925895917-afdab827c52f?q=80&w=1200&auto=format&fit=crop';
 
 export const Projects = () => {
   const { t, lang } = useLanguage();
   const { portfolioData } = usePortfolioData();
-  const [selectedProject, setSelectedProject] = useState(null);
+
+  const projects = portfolioData?.projects || [];
 
   return (
     <section id="projects" className="section-container">
       <div className="section-header">
-        <h2>{t("projects.title")}</h2>
-        <p>{t("projects.subtitle")}</p>
+        <h2>{t('projects.title')}</h2>
+        <p>{t('projects.subtitle')}</p>
       </div>
 
       {/* Projects Grid */}
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
           gap: '32px',
         }}
       >
-        {portfolioData.projects.map((project) => {
-          const title = lang === 'ar' ? project.titleAr : project.titleEn;
-          const tag = lang === 'ar' ? project.tagAr : project.tagEn;
+        {projects.map((project) => {
+          const title = lang === 'ar' ? (project.titleAr || project.titleEn) : (project.titleEn || project.titleAr);
+          const tag = lang === 'ar' ? (project.tagAr || project.tagEn) : (project.tagEn || project.tagAr);
+          const demoHref = normalizeExternalUrl(project.demoUrl);
+          const githubHref = normalizeExternalUrl(project.githubUrl);
+          const coverImg = normalizeAssetUrl(project.image, FALLBACK_PROJECT_IMG);
+          const techList = Array.isArray(project.tech) ? project.tech.filter(Boolean) : [];
+          const slug = project.slug || project.id;
 
           return (
             <div
-              key={project.id}
+              key={project.id || slug}
               className="glass-card"
               style={{
                 display: 'flex',
@@ -44,42 +53,49 @@ export const Projects = () => {
               <div
                 style={{
                   position: 'relative',
-                  height: '210px',
+                  height: '215px',
                   width: '100%',
                   overflow: 'hidden',
+                  background: 'var(--bg-secondary)',
                 }}
               >
                 <img
-                  src={project.image}
+                  src={coverImg}
                   alt={title}
                   loading="lazy"
+                  onError={(e) => {
+                    e.currentTarget.onerror = null;
+                    e.currentTarget.src = FALLBACK_PROJECT_IMG;
+                  }}
                   style={{
                     width: '100%',
                     height: '100%',
                     objectFit: 'cover',
                     transition: 'transform 0.5s ease',
                   }}
-                  onMouseEnter={(e) => (e.target.style.transform = 'scale(1.05)')}
-                  onMouseLeave={(e) => (e.target.style.transform = 'scale(1)')}
+                  onMouseEnter={(e) => (e.currentTarget.style.transform = 'scale(1.05)')}
+                  onMouseLeave={(e) => (e.currentTarget.style.transform = 'scale(1)')}
                 />
-                <span
-                  style={{
-                    position: 'absolute',
-                    top: '16px',
-                    right: lang === 'ar' ? 'auto' : '16px',
-                    left: lang === 'ar' ? '16px' : 'auto',
-                    background: 'rgba(10, 13, 20, 0.85)',
-                    backdropFilter: 'blur(8px)',
-                    color: 'var(--accent-cyan)',
-                    border: '1px solid var(--border-color)',
-                    padding: '6px 14px',
-                    borderRadius: 'var(--radius-full)',
-                    fontSize: '0.8rem',
-                    fontWeight: 700,
-                  }}
-                >
-                  {tag}
-                </span>
+                {tag && (
+                  <span
+                    style={{
+                      position: 'absolute',
+                      top: '16px',
+                      right: lang === 'ar' ? 'auto' : '16px',
+                      left: lang === 'ar' ? '16px' : 'auto',
+                      background: 'rgba(10, 13, 20, 0.85)',
+                      backdropFilter: 'blur(8px)',
+                      color: 'var(--accent-cyan)',
+                      border: '1px solid var(--border-color)',
+                      padding: '6px 14px',
+                      borderRadius: 'var(--radius-full)',
+                      fontSize: '0.8rem',
+                      fontWeight: 700,
+                    }}
+                  >
+                    {tag}
+                  </span>
+                )}
               </div>
 
               {/* Card Body */}
@@ -95,7 +111,7 @@ export const Projects = () => {
                   style={{
                     fontSize: '1.35rem',
                     marginBottom: '12px',
-                    lineHeight: 1.3,
+                    lineHeight: 1.35,
                   }}
                 >
                   {title}
@@ -110,7 +126,7 @@ export const Projects = () => {
                     marginBottom: '24px',
                   }}
                 >
-                  {project.tech.map((tItem, i) => (
+                  {techList.map((tItem, i) => (
                     <span
                       key={i}
                       style={{
@@ -138,10 +154,10 @@ export const Projects = () => {
                   }}
                 >
                   <a
-                    href={`#/project/${project.slug}`}
+                    href={`#/project/${slug}`}
                     onClick={(e) => {
                       e.preventDefault();
-                      window.location.hash = `#/project/${project.slug}`;
+                      window.location.hash = `#/project/${slug}`;
                     }}
                     className="btn-primary"
                     style={{
@@ -153,59 +169,53 @@ export const Projects = () => {
                     }}
                   >
                     <Star size={16} fill="currentColor" />
-                    <span>{t("projects.viewCaseStudy")}</span>
+                    <span>{t('projects.viewCaseStudy')}</span>
                   </a>
 
-                  <div style={{ display: 'flex', gap: '10px' }}>
-                    {project.demoUrl && (
-                      <a
-                        href={project.demoUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="btn-secondary"
-                        style={{
-                          flex: 1,
-                          justifyContent: 'center',
-                          fontSize: '0.85rem',
-                          padding: '10px',
-                        }}
-                      >
-                        <ExternalLink size={14} />
-                        <span>{t("projects.liveDemo")}</span>
-                      </a>
-                    )}
-                    {project.githubUrl && (
-                      <a
-                        href={project.githubUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="btn-secondary"
-                        style={{
-                          flex: 1,
-                          justifyContent: 'center',
-                          fontSize: '0.85rem',
-                          padding: '10px',
-                        }}
-                      >
-                        <GithubIcon size={14} />
-                        <span>{t("projects.github")}</span>
-                      </a>
-                    )}
-                  </div>
+                  {(demoHref || githubHref) && (
+                    <div style={{ display: 'flex', gap: '10px' }}>
+                      {demoHref && (
+                        <a
+                          href={demoHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn-secondary"
+                          style={{
+                            flex: 1,
+                            justifyContent: 'center',
+                            fontSize: '0.85rem',
+                            padding: '10px',
+                          }}
+                        >
+                          <ExternalLink size={14} />
+                          <span>{t('projects.liveDemo')}</span>
+                        </a>
+                      )}
+                      {githubHref && (
+                        <a
+                          href={githubHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="btn-secondary"
+                          style={{
+                            flex: 1,
+                            justifyContent: 'center',
+                            fontSize: '0.85rem',
+                            padding: '10px',
+                          }}
+                        >
+                          <GithubIcon size={14} />
+                          <span>{t('projects.github')}</span>
+                        </a>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
           );
         })}
       </div>
-
-      {/* Recruiter Case Study Modal */}
-      {selectedProject && (
-        <ProjectModal
-          project={selectedProject}
-          onClose={() => setSelectedProject(null)}
-        />
-      )}
     </section>
   );
 };

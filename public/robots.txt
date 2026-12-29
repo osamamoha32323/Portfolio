@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /admin
 
-Sitemap: https://osamamohamed.dev/sitemap.xml
+Sitemap: https://portfolio--33.vercel.app/sitemap.xml

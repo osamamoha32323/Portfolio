@@ -1,46 +1,55 @@
 import React from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { usePortfolioData } from '../context/PortfolioDataContext';
-import { Calendar, Rocket, Code, Briefcase, Globe, Shield } from 'lucide-react';
+import { Rocket, Code, Briefcase, Globe, Shield, GraduationCap } from 'lucide-react';
+
+const MILESTONE_ICON_CONFIG = [
+  { Icon: Code, color: 'var(--accent-cyan)' },
+  { Icon: GraduationCap, color: 'var(--accent-violet)' },
+  { Icon: Briefcase, color: 'var(--accent-green)' },
+  { Icon: Globe, color: '#f59e0b' },
+  { Icon: Rocket, color: '#ec4899' },
+  { Icon: Shield, color: '#3b82f6' },
+];
 
 export const Experience = () => {
   const { t, lang } = useLanguage();
   const { portfolioData } = usePortfolioData();
 
-  const milestoneIcons = [
-    <Code size={20} color="var(--accent-cyan)" />,
-    <Rocket size={20} color="var(--accent-violet)" />,
-    <Briefcase size={20} color="var(--accent-green)" />,
-    <Globe size={20} color="#f59e0b" />,
-    <Rocket size={20} color="#ec4899" />,
-    <Shield size={20} color="#3b82f6" />,
-  ];
+  const milestones = portfolioData?.experienceMilestones || [];
 
   return (
     <section id="experience" className="section-container">
       <div className="section-header">
-        <h2>{t("experience.title")}</h2>
-        <p>{t("experience.subtitle")}</p>
+        <h2>{t('experience.title')}</h2>
+        <p>{t('experience.subtitle')}</p>
       </div>
 
       <div
         style={{
-          maxWidth: '850px',
+          maxWidth: '960px',
           margin: '0 auto',
           position: 'relative',
         }}
       >
-        {/* Timeline Grid Flow */}
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(270px, 1fr))',
             gap: '24px',
           }}
         >
-          {portfolioData.experienceMilestones.map((milestone, idx) => {
-            const title = lang === 'ar' ? milestone.titleAr : milestone.titleEn;
-            const desc = lang === 'ar' ? milestone.descAr : milestone.descEn;
+          {milestones.map((milestone, idx) => {
+            const title =
+              lang === 'ar'
+                ? (milestone.titleAr || milestone.titleEn)
+                : (milestone.titleEn || milestone.titleAr);
+            const desc =
+              lang === 'ar'
+                ? (milestone.descAr || milestone.descEn)
+                : (milestone.descEn || milestone.descAr);
+            const stepLabel = milestone.step || String(idx + 1).padStart(2, '0');
+            const { Icon, color } = MILESTONE_ICON_CONFIG[idx % MILESTONE_ICON_CONFIG.length];
 
             return (
               <div
@@ -74,13 +83,15 @@ export const Experience = () => {
                         color: 'var(--accent-cyan)',
                       }}
                     >
-                      {milestone.step} • {milestone.period}
+                      {stepLabel} • {milestone.period}
                     </span>
 
-                    <div>{milestoneIcons[idx]}</div>
+                    <div>
+                      <Icon size={20} color={color} />
+                    </div>
                   </div>
 
-                  <h3 style={{ fontSize: '1.2rem', marginBottom: '10px' }}>
+                  <h3 style={{ fontSize: '1.15rem', marginBottom: '10px' }}>
                     {title}
                   </h3>
 
@@ -88,7 +99,7 @@ export const Experience = () => {
                     style={{
                       color: 'var(--text-secondary)',
                       fontSize: '0.9rem',
-                      lineHeight: 1.6,
+                      lineHeight: 1.65,
                     }}
                   >
                     {desc}

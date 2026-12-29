@@ -1,17 +1,61 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useLanguage } from '../context/LanguageContext';
-import { portfolioData } from '../data/portfolioData';
-import { X, Download, Mail, Phone, MapPin, Award, GraduationCap, Briefcase, Code, Check } from 'lucide-react';
+import { usePortfolioData } from '../context/PortfolioDataContext';
+import {
+  X,
+  Download,
+  ExternalLink,
+  Mail,
+  Phone,
+  Globe,
+  Award,
+  GraduationCap,
+  Briefcase,
+  Code,
+  Check,
+} from 'lucide-react';
+import { GithubIcon, LinkedinIcon } from './SocialIcons';
+import { normalizeExternalUrl, formatDisplayUrl, normalizeAssetUrl } from '../utils/urlHelpers';
 
 export const ResumeModal = ({ isOpen, onClose }) => {
-  const { t, lang } = useLanguage();
+  const { lang } = useLanguage();
+  const { portfolioData } = usePortfolioData();
+  const isAr = lang === 'ar';
+
+  useEffect(() => {
+    if (!isOpen) return;
+    document.body.style.overflow = 'hidden';
+    const handleKey = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      document.body.style.overflow = 'unset';
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
-  const isAr = lang === 'ar';
-  const email = portfolioData?.personalInfo?.email || 'osama.mohamedr3d33@gmail.com';
-  const phone = portfolioData?.personalInfo?.phone || '+20 1556701167';
-  const resumeUrl = portfolioData?.personalInfo?.resumePdfUrl || '/resume.pdf';
+  const info = portfolioData?.personalInfo || {};
+  const about = portfolioData?.about || {};
+  const education = portfolioData?.education || {};
+  const skills = portfolioData?.techStackCategorized || [];
+  const projects = portfolioData?.projects || [];
+  const certificates = portfolioData?.realCertificates || [];
+  const softSkills = portfolioData?.softSkills || [];
+
+  const fullName = (info.name || 'OSAMA MOHAMED ZAITOUN').toUpperCase();
+  const title = info.title || 'Full-Stack Web Developer | Software Engineer';
+  const email = (info.email || '').trim();
+  const phone = (info.phone || '').trim();
+  const portfolioUrl = normalizeExternalUrl(info.portfolioUrl);
+  const linkedinUrl = normalizeExternalUrl(info.linkedin);
+  const githubUrl = normalizeExternalUrl(info.github);
+  const resumeUrl = normalizeAssetUrl(info.resumePdfUrl, '/resume.pdf');
+  const isExternalResume = /^https?:\/\//i.test(resumeUrl);
+
+  const summary = [about.paragraph1En, about.paragraph2En].filter(Boolean).join(' ') || info.subtitle || '';
 
   return (
     <div
@@ -22,270 +66,343 @@ export const ResumeModal = ({ isOpen, onClose }) => {
         right: 0,
         bottom: 0,
         zIndex: 9999999,
-        background: 'rgba(5, 8, 15, 0.96)',
+        background: 'rgba(5, 8, 15, 0.94)',
         backdropFilter: 'blur(16px)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '20px',
+        padding: '16px',
       }}
       onClick={onClose}
     >
       <div
-        className="glass-card"
+        dir="ltr"
+        className="glass-card resume-modal-card"
         style={{
           width: '100%',
           maxWidth: '920px',
           maxHeight: '92vh',
           overflowY: 'auto',
-          padding: '40px',
+          padding: '36px',
           position: 'relative',
           border: '1px solid var(--border-highlight)',
           boxShadow: '0 25px 50px rgba(0,0,0,0.7)',
           background: '#0a0d16',
+          color: '#f8fafc',
+          textAlign: 'left',
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Close Icon Top Corner */}
-        <button
-          onClick={onClose}
+        {/* Top Action Bar */}
+        <div
           style={{
-            position: 'absolute',
-            top: '24px',
-            left: '24px',
-            background: 'rgba(255, 255, 255, 0.08)',
-            border: '1px solid var(--border-color)',
-            color: 'var(--text-primary)',
-            padding: '8px',
-            borderRadius: '50%',
-            cursor: 'pointer',
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '12px',
+            marginBottom: '22px',
           }}
         >
-          <X size={18} />
-        </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <a
+              href={resumeUrl}
+              download={!isExternalResume ? 'Osama_Mohamed_Zaitoun_CV.pdf' : undefined}
+              target={isExternalResume ? '_blank' : undefined}
+              rel={isExternalResume ? 'noopener noreferrer' : undefined}
+              className="btn-primary"
+              style={{ fontSize: '0.85rem', padding: '8px 18px' }}
+            >
+              <Download size={15} />
+              <span>{isAr ? 'تحميل السيرة الذاتية PDF' : 'Download PDF'}</span>
+            </a>
 
-        {/* Download PDF Button Top Left */}
-        <div style={{ position: 'absolute', top: '24px', left: '70px' }}>
-          <a
-            href={resumeUrl}
-            download="Osama_Mohamed_Zaitoun_Resume.pdf"
-            className="btn-primary"
+            <a
+              href={resumeUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-secondary"
+              style={{
+                fontSize: '0.85rem',
+                padding: '8px 16px',
+                color: '#e2e8f0',
+                borderColor: 'rgba(255,255,255,0.18)',
+              }}
+            >
+              <ExternalLink size={15} />
+              <span>{isAr ? 'فتح في تبويب جديد' : 'Open PDF'}</span>
+            </a>
+          </div>
+
+          <button
+            onClick={onClose}
+            aria-label="Close resume preview"
             style={{
-              fontSize: '0.85rem',
-              padding: '8px 18px',
-              borderRadius: 'var(--radius-full)',
-              display: 'inline-flex',
+              background: 'rgba(255, 255, 255, 0.08)',
+              border: '1px solid rgba(255, 255, 255, 0.16)',
+              color: '#ffffff',
+              padding: '8px',
+              borderRadius: '50%',
+              cursor: 'pointer',
+              display: 'flex',
               alignItems: 'center',
-              gap: '6px',
+              justifyContent: 'center',
             }}
           >
-            <span>Download PDF</span>
-            <Download size={15} />
-          </a>
+            <X size={18} />
+          </button>
         </div>
 
         {/* Header Title Section */}
-        <div style={{ textAlign: 'center', marginTop: '20px', marginBottom: '30px' }}>
-          <h1 style={{ fontSize: '2.4rem', fontWeight: 900, letterSpacing: '0.5px', color: '#ffffff', marginBottom: '6px' }}>
-            OSAMA MOHAMED ZAITOUN
+        <div style={{ textAlign: 'center', marginBottom: '26px' }}>
+          <h1 style={{ fontSize: '2.1rem', fontWeight: 900, letterSpacing: '0.5px', color: '#ffffff', marginBottom: '6px' }}>
+            {fullName}
           </h1>
-          <p style={{ color: 'var(--accent-cyan)', fontWeight: 700, fontSize: '1.1rem', marginBottom: '10px' }}>
-            Cybersecurity Engineer (In Progress) & Full Stack Web Developer
+          <p style={{ color: '#38bdf8', fontWeight: 700, fontSize: '1.05rem', marginBottom: '12px' }}>
+            {title}
           </p>
 
-          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '20px', flexWrap: 'wrap', color: 'var(--text-secondary)', fontSize: '0.88rem' }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              Egypt <MapPin size={14} color="var(--accent-cyan)" />
-            </span>
-            <span>•</span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              {email} <Mail size={14} color="var(--accent-cyan)" />
-            </span>
-            <span>•</span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              {phone} <Phone size={14} color="var(--accent-cyan)" />
-            </span>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
+              gap: '14px',
+              flexWrap: 'wrap',
+              color: '#cbd5e1',
+              fontSize: '0.86rem',
+            }}
+          >
+            {phone && (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                <Phone size={14} color="#38bdf8" /> {phone}
+              </span>
+            )}
+            {email && (
+              <a
+                href={`mailto:${email}`}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: '#cbd5e1', textDecoration: 'none' }}
+              >
+                <Mail size={14} color="#38bdf8" /> {email}
+              </a>
+            )}
+            {portfolioUrl && (
+              <a
+                href={portfolioUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: '#38bdf8', textDecoration: 'none' }}
+              >
+                <Globe size={14} color="#38bdf8" /> {formatDisplayUrl(portfolioUrl)}
+              </a>
+            )}
+            {linkedinUrl && (
+              <a
+                href={linkedinUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: '#38bdf8', textDecoration: 'none' }}
+              >
+                <LinkedinIcon size={14} color="#38bdf8" /> {formatDisplayUrl(linkedinUrl)}
+              </a>
+            )}
+            {githubUrl && (
+              <a
+                href={githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', color: '#38bdf8', textDecoration: 'none' }}
+              >
+                <GithubIcon size={14} color="#38bdf8" /> {formatDisplayUrl(githubUrl)}
+              </a>
+            )}
           </div>
         </div>
 
-        <hr style={{ borderColor: 'rgba(255, 255, 255, 0.08)', margin: '24px 0' }} />
+        <hr style={{ borderColor: 'rgba(255, 255, 255, 0.1)', margin: '20px 0' }} />
 
         {/* 1. Professional Summary */}
-        <section style={{ marginBottom: '28px' }}>
-          <h3 style={{ fontSize: '1.1rem', color: 'var(--accent-cyan)', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 800, textAlign: 'right' }}>
-            PROFESSIONAL SUMMARY
-          </h3>
-          <p style={{ color: 'var(--text-secondary)', lineHeight: 1.75, fontSize: '0.94rem', textAlign: 'right' }}>
-            Driven Cybersecurity student and Full-Stack Developer with practical experience in web application engineering, workflow automation, and business system deployment. Proficient in building modern, responsive applications using React and Node.js alongside automating complex operational tasks with Python. Passionate about software engineering, network security, and delivering production-ready digital solutions for growing enterprises.
-          </p>
-        </section>
+        {summary && (
+          <section style={{ marginBottom: '26px' }}>
+            <h3 style={{ fontSize: '1.02rem', color: '#38bdf8', marginBottom: '10px', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 800 }}>
+              PROFESSIONAL SUMMARY
+            </h3>
+            <p style={{ color: '#cbd5e1', lineHeight: 1.75, fontSize: '0.93rem' }}>
+              {summary}
+            </p>
+          </section>
+        )}
 
         {/* 2. Education */}
-        <section style={{ marginBottom: '28px' }}>
-          <h3 style={{ fontSize: '1.1rem', color: 'var(--accent-cyan)', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px' }}>
-            <span>EDUCATION</span>
-            <GraduationCap size={20} />
-          </h3>
-          <div style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '20px', borderRadius: 'var(--radius-md)', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-              <span style={{ color: 'var(--accent-cyan)', fontWeight: 700, fontSize: '0.95rem' }}>
-                Expected Graduation: 2027
-              </span>
-              <span style={{ fontSize: '1.1rem', fontWeight: 800, color: '#ffffff' }}>
-                Elsewedy University of Technology (SUT)
-              </span>
+        {(education.university || education.degree) && (
+          <section style={{ marginBottom: '26px' }}>
+            <h3 style={{ fontSize: '1.02rem', color: '#38bdf8', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <GraduationCap size={19} />
+              <span>EDUCATION</span>
+            </h3>
+            <div style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '16px 20px', borderRadius: 'var(--radius-md)', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                <span style={{ fontSize: '1.05rem', fontWeight: 800, color: '#ffffff' }}>
+                  {education.university}
+                </span>
+                <span style={{ color: '#38bdf8', fontWeight: 700, fontSize: '0.9rem' }}>
+                  {education.expectedGraduation}
+                </span>
+              </div>
+              {education.degree && (
+                <div style={{ color: '#cbd5e1', fontSize: '0.9rem', marginTop: '4px', fontStyle: 'italic' }}>
+                  {education.degree}
+                </div>
+              )}
             </div>
-            <div style={{ color: 'var(--text-secondary)', fontSize: '0.92rem', marginTop: '6px', fontStyle: 'italic', textAlign: 'right' }}>
-              Bachelor of Engineering Technology – Cybersecurity
-            </div>
-          </div>
-        </section>
+          </section>
+        )}
 
-        {/* 3. Technical Skills */}
-        <section style={{ marginBottom: '28px' }}>
-          <h3 style={{ fontSize: '1.1rem', color: 'var(--accent-cyan)', marginBottom: '14px', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px' }}>
-            <span>TECHNICAL SKILLS</span>
-            <Code size={20} />
-          </h3>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', fontSize: '0.92rem' }}>
-            <div style={{ textAlign: 'right' }}>
-              <span style={{ color: '#ffffff', fontWeight: 700 }}>Front-End: </span>
-              <span style={{ color: 'var(--text-secondary)' }}>React.js, Vite, Tailwind CSS, HTML5, CSS3, JavaScript (ES6+)</span>
+        {/* 3. Technical Skills (Live from DB) */}
+        {skills.length > 0 && (
+          <section style={{ marginBottom: '26px' }}>
+            <h3 style={{ fontSize: '1.02rem', color: '#38bdf8', marginBottom: '14px', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Code size={19} />
+              <span>TECHNICAL SKILLS</span>
+            </h3>
+            <div className="resume-skills-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px 20px', fontSize: '0.9rem' }}>
+              {skills.map((cat, idx) => (
+                <div key={idx}>
+                  <span style={{ color: '#ffffff', fontWeight: 700 }}>{cat.categoryEn || cat.categoryAr}: </span>
+                  <span style={{ color: '#cbd5e1' }}>
+                    {Array.isArray(cat.items) ? cat.items.filter(Boolean).join(', ') : cat.items}
+                  </span>
+                </div>
+              ))}
             </div>
-            <div style={{ textAlign: 'right' }}>
-              <span style={{ color: '#ffffff', fontWeight: 700 }}>Programming: </span>
-              <span style={{ color: 'var(--text-secondary)' }}>Python, JavaScript (ES6+), SQL, HTML5, CSS3</span>
-            </div>
-            <div style={{ textAlign: 'right' }}>
-              <span style={{ color: '#ffffff', fontWeight: 700 }}>Database: </span>
-              <span style={{ color: 'var(--text-secondary)' }}>PostgreSQL, Prisma ORM, SQL Query Indexing</span>
-            </div>
-            <div style={{ textAlign: 'right' }}>
-              <span style={{ color: '#ffffff', fontWeight: 700 }}>Back-End: </span>
-              <span style={{ color: 'var(--text-secondary)' }}>Node.js, Express.js, RESTful APIs, JWT Auth</span>
-            </div>
-            <div style={{ textAlign: 'right' }}>
-              <span style={{ color: '#ffffff', fontWeight: 700 }}>Tools & Platforms: </span>
-              <span style={{ color: 'var(--text-secondary)' }}>Git, GitHub, VS Code, Postman, Vercel</span>
-            </div>
-            <div style={{ textAlign: 'right' }}>
-              <span style={{ color: '#ffffff', fontWeight: 700 }}>Cybersecurity: </span>
-              <span style={{ color: 'var(--text-secondary)' }}>Networking Fundamentals, Linux Basics, Python Automation, Penetration Testing</span>
-            </div>
-          </div>
-        </section>
+          </section>
+        )}
 
-        {/* 4. Key Production Projects */}
-        <section style={{ marginBottom: '28px' }}>
-          <h3 style={{ fontSize: '1.1rem', color: 'var(--accent-cyan)', marginBottom: '14px', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px' }}>
-            <span>KEY PRODUCTION PROJECTS</span>
-            <Briefcase size={20} />
-          </h3>
+        {/* 4. Professional Projects (Live from DB) */}
+        {projects.length > 0 && (
+          <section style={{ marginBottom: '26px' }}>
+            <h3 style={{ fontSize: '1.02rem', color: '#38bdf8', marginBottom: '14px', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Briefcase size={19} />
+              <span>PROFESSIONAL PROJECTS</span>
+            </h3>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            {/* Project 1 */}
-            <div style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '20px', borderRadius: 'var(--radius-md)', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                <span style={{ color: 'var(--accent-cyan)', fontSize: '0.86rem', fontWeight: 500 }}>(edku-overseas.com)</span>
-                <span style={{ fontWeight: 800, fontSize: '1.1rem', color: '#ffffff' }}>Ryan Trading Business Website</span>
-              </div>
-              <div style={{ fontSize: '0.86rem', color: 'var(--accent-violet)', marginBottom: '10px', fontWeight: 600, textAlign: 'right' }}>
-                Tech Stack: React, Node.js, PostgreSQL, Prisma ORM, Tailwind CSS
-              </div>
-              <ul style={{ listStyleType: 'none', padding: 0, margin: 0, color: 'var(--text-secondary)', fontSize: '0.91rem', lineHeight: 1.7, textAlign: 'right' }}>
-                <li style={{ marginBottom: '4px' }}>• Engineered a full-stack web application for an international import & export enterprise.</li>
-                <li style={{ marginBottom: '4px' }}>• Built responsive UI components, product management workflows, and corporate profile modules.</li>
-                <li>• Developed and integrated REST APIs connected to PostgreSQL via Prisma ORM.</li>
-              </ul>
-            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+              {projects.map((proj, idx) => {
+                const demoHref = normalizeExternalUrl(proj.demoUrl);
+                const bullets = Array.isArray(proj.caseStudy?.featuresEn) && proj.caseStudy.featuresEn.length > 0
+                  ? proj.caseStudy.featuresEn
+                  : (proj.caseStudy?.overviewEn ? [proj.caseStudy.overviewEn] : []);
 
-            {/* Project 2 */}
-            <div style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '20px', borderRadius: 'var(--radius-md)', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                <span style={{ color: 'var(--accent-cyan)', fontSize: '0.86rem', fontWeight: 500 }}>(codexa-xx.vercel.app)</span>
-                <span style={{ fontWeight: 800, fontSize: '1.1rem', color: '#ffffff' }}>Codexa Portfolio Website</span>
-              </div>
-              <div style={{ fontSize: '0.86rem', color: 'var(--accent-violet)', marginBottom: '10px', fontWeight: 600, textAlign: 'right' }}>
-                Tech Stack: React, Vite, Tailwind CSS, Vercel
-              </div>
-              <ul style={{ listStyleType: 'none', padding: 0, margin: 0, color: 'var(--text-secondary)', fontSize: '0.91rem', lineHeight: 1.7, textAlign: 'right' }}>
-                <li style={{ marginBottom: '4px' }}>• Designed and built an interactive personal portfolio featuring bilingual support (Arabic & English).</li>
-                <li>• Implemented modern visual UI animations and flexible layouts for optimal cross-device performance.</li>
-              </ul>
+                return (
+                  <div
+                    key={proj.id || idx}
+                    style={{
+                      background: 'rgba(255, 255, 255, 0.03)',
+                      padding: '18px 20px',
+                      borderRadius: 'var(--radius-md)',
+                      border: '1px solid rgba(255, 255, 255, 0.08)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '8px', marginBottom: '4px' }}>
+                      <span style={{ fontWeight: 800, fontSize: '1.05rem', color: '#ffffff' }}>
+                        {idx + 1}. {proj.titleEn || proj.titleAr}
+                      </span>
+                      {demoHref && (
+                        <a
+                          href={demoHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ color: '#38bdf8', fontSize: '0.86rem', fontWeight: 600, textDecoration: 'none' }}
+                        >
+                          {formatDisplayUrl(demoHref)}
+                        </a>
+                      )}
+                    </div>
+                    {Array.isArray(proj.tech) && proj.tech.length > 0 && (
+                      <div style={{ fontSize: '0.85rem', color: '#818cf8', marginBottom: '8px', fontWeight: 600 }}>
+                        Technologies: {proj.tech.filter(Boolean).join(', ')}
+                      </div>
+                    )}
+                    {bullets.length > 0 && (
+                      <ul style={{ paddingLeft: '18px', margin: 0, color: '#cbd5e1', fontSize: '0.89rem', lineHeight: 1.65 }}>
+                        {bullets.map((b, bIdx) => (
+                          <li key={bIdx} style={{ marginBottom: '3px' }}>{b}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                );
+              })}
             </div>
+          </section>
+        )}
 
-            {/* Project 3 */}
-            <div style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '20px', borderRadius: 'var(--radius-md)', border: '1px solid rgba(255, 255, 255, 0.08)' }}>
-              <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                <span style={{ fontWeight: 800, fontSize: '1.1rem', color: '#ffffff' }}>Python Workflow Automation Suite</span>
-              </div>
-              <div style={{ fontSize: '0.86rem', color: 'var(--accent-violet)', marginBottom: '10px', fontWeight: 600, textAlign: 'right' }}>
-                Tech Stack: Python, File Management, Data Processing Libraries
-              </div>
-              <ul style={{ listStyleType: 'none', padding: 0, margin: 0, color: 'var(--text-secondary)', fontSize: '0.91rem', lineHeight: 1.7, textAlign: 'right' }}>
-                <li style={{ marginBottom: '4px' }}>• Developed custom Python scripts to automate repetitive operational processes and daily workflows.</li>
-                <li>• Built utility tools for efficient data processing, file handling, and automated task execution.</li>
-              </ul>
+        {/* 5. Official Certifications (Live from DB) */}
+        {certificates.length > 0 && (
+          <section style={{ marginBottom: '26px' }}>
+            <h3 style={{ fontSize: '1.02rem', color: '#38bdf8', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Award size={19} />
+              <span>CERTIFICATIONS</span>
+            </h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.9rem' }}>
+              {certificates.map((cert, idx) => (
+                <div
+                  key={cert.id || idx}
+                  style={{
+                    background: 'rgba(255, 255, 255, 0.03)',
+                    padding: '14px 18px',
+                    borderRadius: 'var(--radius-md)',
+                    border: '1px solid rgba(255, 255, 255, 0.08)',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '8px',
+                  }}
+                >
+                  <div>
+                    <strong style={{ color: '#ffffff', fontSize: '0.98rem' }}>{cert.titleEn || cert.titleAr}</strong>
+                    <div style={{ color: '#cbd5e1', fontSize: '0.85rem', marginTop: '2px' }}>{cert.issuer}</div>
+                  </div>
+                  {cert.date && (
+                    <span style={{ color: '#34d399', fontWeight: 700, fontSize: '0.88rem' }}>{cert.date}</span>
+                  )}
+                </div>
+              ))}
             </div>
-          </div>
-        </section>
-
-        {/* 5. Official Certifications */}
-        <section style={{ marginBottom: '28px' }}>
-          <h3 style={{ fontSize: '1.1rem', color: 'var(--accent-cyan)', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: '8px' }}>
-            <span>OFFICIAL CERTIFICATIONS</span>
-            <Award size={20} />
-          </h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '0.92rem' }}>
-            <div style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '14px 20px', borderRadius: 'var(--radius-md)', border: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
-              <span style={{ color: 'var(--accent-green)', fontWeight: 700 }}>May 2026</span>
-              <div style={{ textAlign: 'right' }}>
-                <strong style={{ color: '#ffffff', fontSize: '1.02rem' }}>Network Addressing and Basic Troubleshooting</strong>
-                <div style={{ color: 'var(--text-secondary)', fontSize: '0.86rem', marginTop: '2px' }}>Cisco Networking Academy – Elsewedy University of Technology</div>
-              </div>
-            </div>
-
-            <div style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '14px 20px', borderRadius: 'var(--radius-md)', border: '1px solid rgba(255, 255, 255, 0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
-              <span style={{ color: 'var(--accent-green)', fontWeight: 700 }}>October 2023</span>
-              <div style={{ textAlign: 'right' }}>
-                <strong style={{ color: '#ffffff', fontSize: '1.02rem' }}>Programming Using Python Language</strong>
-                <div style={{ color: 'var(--text-secondary)', fontSize: '0.86rem', marginTop: '2px' }}>The Arab Academy for Science, Technology & Maritime Transport (AASTMT)</div>
-              </div>
-            </div>
-          </div>
-        </section>
+          </section>
+        )}
 
         {/* 6. Soft Skills */}
-        <section style={{ marginBottom: '32px' }}>
-          <h3 style={{ fontSize: '1.1rem', color: 'var(--accent-cyan)', marginBottom: '14px', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 800, textAlign: 'right' }}>
-            SOFT SKILLS
-          </h3>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'flex-end' }}>
-            {["Fast Learner", "Time Management", "Teamwork", "Communication", "Problem Solving", "Attention to Detail"].map((skill, i) => (
-              <span
-                key={i}
-                style={{
-                  background: 'rgba(255, 255, 255, 0.04)',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
-                  padding: '7px 16px',
-                  borderRadius: 'var(--radius-full)',
-                  fontSize: '0.86rem',
-                  color: '#ffffff',
-                  fontWeight: 600,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                }}
-              >
-                <span>{skill}</span>
-                <Check size={14} color="var(--accent-cyan)" />
-              </span>
-            ))}
-          </div>
-        </section>
+        {softSkills.length > 0 && (
+          <section style={{ marginBottom: '24px' }}>
+            <h3 style={{ fontSize: '1.02rem', color: '#38bdf8', marginBottom: '12px', textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 800 }}>
+              SOFT SKILLS
+            </h3>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px' }}>
+              {softSkills.map((skill, i) => (
+                <span
+                  key={i}
+                  style={{
+                    background: 'rgba(255, 255, 255, 0.04)',
+                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                    padding: '6px 14px',
+                    borderRadius: 'var(--radius-full)',
+                    fontSize: '0.85rem',
+                    color: '#ffffff',
+                    fontWeight: 600,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <Check size={14} color="#38bdf8" />
+                  <span>{skill}</span>
+                </span>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Bottom Close Button */}
         <div style={{ marginTop: '20px', textAlign: 'center' }}>
@@ -297,11 +414,24 @@ export const ResumeModal = ({ isOpen, onClose }) => {
               borderRadius: 'var(--radius-full)',
               fontSize: '0.9rem',
               fontWeight: 700,
+              color: '#e2e8f0',
+              borderColor: 'rgba(255,255,255,0.18)',
             }}
           >
-            Close Resume
+            {isAr ? 'إغلاق السيرة الذاتية' : 'Close Resume'}
           </button>
         </div>
+
+        <style>{`
+          @media (max-width: 680px) {
+            .resume-modal-card {
+              padding: 22px 18px !important;
+            }
+            .resume-skills-grid {
+              grid-template-columns: 1fr !important;
+            }
+          }
+        `}</style>
       </div>
     </div>
   );

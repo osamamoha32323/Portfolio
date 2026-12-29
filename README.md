@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://portfolio-osamamohamed.vercel.app">🌐 <strong>Live Portfolio</strong></a> •
+  <a href="https://portfolio--33.vercel.app">🌐 <strong>Live Portfolio</strong></a> •
   <a href="https://github.com/osamamoha32323/Portfolio/issues">🐛 Report Bug</a> •
   <a href="https://github.com/osamamoha32323/Portfolio/pulls">💡 Request Feature</a>
 </p>
@@ -144,8 +144,8 @@ Portfolio/
 
 ## 🌐 Live Demo & Showcase
 
-- 🔗 **Live Website**: [portfolio-osamamohamed.vercel.app](https://portfolio-osamamohamed.vercel.app)
-- 💼 **Featured Production Project**: [Ryan Trading Portal Repository](https://github.com/osamamoha32323/Ryan-trading-)
+- 🔗 **Live Website**: [portfolio--33.vercel.app](https://portfolio--33.vercel.app)
+- 💼 **Featured Production Projects**: [Ryan Trading](https://www.ryan-trading.com) • [Codexa](https://codexa-xx.vercel.app)
 
 ---
 
@@ -222,11 +222,11 @@ The optimized static production files will be output to the `dist/` directory.
 ## 👨‍💻 Developer & Contact
 
 **Osama Mohamed Zaitoun**  
-*Full Stack Web Developer & Cybersecurity Engineer*
+*Full-Stack Web Developer | Software Engineer*
 
-- 📧 **Email**: [osama.mohamedr3d33@gmail.com](mailto:osama.mohamedr3d33@gmail.com)
+- 📧 **Email**: [osama230105355@sut.edu.eg](mailto:osama230105355@sut.edu.eg)
 - 🐙 **GitHub**: [@osamamoha32323](https://github.com/osamamoha32323)
-- 💼 **LinkedIn**: [Osama Mohamed](https://linkedin.com/in/osamamohamed)
+- 💼 **LinkedIn**: [Osama Mohamed](https://www.linkedin.com/in/osama-mohamed-4134b9380)
 - 📱 **WhatsApp**: [+20 1556701167](https://wa.me/201556701167)
 - 🌍 **Location**: Egypt 🇪🇬
 

@@ -1,31 +1,40 @@
 import React, { useState, useEffect } from 'react';
 import { useTheme } from '../context/ThemeContext';
 import { useLanguage } from '../context/LanguageContext';
+import { usePortfolioData } from '../context/PortfolioDataContext';
 import { Sun, Moon, Globe, FileText, Menu, X } from 'lucide-react';
 import { ResumeModal } from './ResumeModal';
 
 export const Navbar = () => {
   const { theme, toggleTheme } = useTheme();
   const { lang, toggleLanguage, t } = useLanguage();
+  const { portfolioData } = usePortfolioData();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isResumeOpen, setIsResumeOpen] = useState(false);
+
+  const isAr = lang === 'ar';
+  const info = portfolioData?.personalInfo || {};
+  const brandName = isAr
+    ? (info.brandNameAr || info.brandName || t('nav.brand'))
+    : (info.brandName || t('nav.brand'));
 
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 40);
     };
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
   const navLinks = [
-    { name: t("nav.about"), href: "#about" },
-    { name: t("nav.skills"), href: "#skills" },
-    { name: t("nav.projects"), href: "#projects" },
-    { name: t("nav.process"), href: "#process" },
-    { name: t("nav.experience"), href: "#experience" },
-    { name: t("nav.contact"), href: "#contact" },
+    { name: t('nav.about'), href: '#about' },
+    { name: t('nav.skills'), href: '#skills' },
+    { name: t('nav.projects'), href: '#projects' },
+    { name: t('nav.process'), href: '#process' },
+    { name: t('nav.experience'), href: '#experience' },
+    { name: t('nav.certificates'), href: '#certificates' },
+    { name: t('nav.contact'), href: '#contact' },
   ];
 
   return (
@@ -38,7 +47,7 @@ export const Navbar = () => {
           right: 0,
           zIndex: 100,
           transition: 'var(--transition-smooth)',
-          padding: scrolled ? '14px 0' : '22px 0',
+          padding: scrolled ? '14px 0' : '20px 0',
           background: scrolled ? 'var(--bg-card)' : 'transparent',
           backdropFilter: scrolled ? 'blur(16px)' : 'none',
           WebkitBackdropFilter: scrolled ? 'blur(16px)' : 'none',
@@ -53,46 +62,33 @@ export const Navbar = () => {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            gap: '12px',
           }}
         >
           {/* Brand Logo */}
           <a
             href="#hero"
             style={{
-              fontSize: '1.4rem',
+              fontSize: '1.35rem',
               fontWeight: 800,
               textDecoration: 'none',
               color: 'var(--text-primary)',
               display: 'flex',
               alignItems: 'center',
               gap: '8px',
+              whiteSpace: 'nowrap',
             }}
           >
-            <span className="gradient-text">Osama Mohamed</span>
+            <span className="gradient-text">{brandName}</span>
           </a>
 
           {/* Desktop Nav Links */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '24px',
-            }}
-            className="desktop-nav"
-          >
+          <div className="desktop-nav">
             {navLinks.map((link) => (
               <a
-                key={link.name}
+                key={link.href}
                 href={link.href}
-                style={{
-                  color: 'var(--text-secondary)',
-                  textDecoration: 'none',
-                  fontSize: '0.92rem',
-                  fontWeight: 500,
-                  transition: 'var(--transition-smooth)',
-                }}
-                onMouseEnter={(e) => (e.target.style.color = 'var(--accent-cyan)')}
-                onMouseLeave={(e) => (e.target.style.color = 'var(--text-secondary)')}
+                className="nav-link"
               >
                 {link.name}
               </a>
@@ -100,33 +96,35 @@ export const Navbar = () => {
           </div>
 
           {/* Action Buttons: Language, Theme & Resume */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             {/* Language Switcher */}
             <button
               onClick={toggleLanguage}
+              aria-label="Switch Language"
               style={{
                 background: 'var(--bg-glass)',
                 border: '1px solid var(--border-color)',
                 color: 'var(--text-primary)',
-                padding: '8px 14px',
+                padding: '8px 13px',
                 borderRadius: 'var(--radius-full)',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px',
-                fontSize: '0.85rem',
+                fontSize: '0.84rem',
                 fontWeight: 600,
                 transition: 'var(--transition-smooth)',
               }}
               title="Switch Language"
             >
               <Globe size={16} />
-              <span>{lang === 'en' ? 'عربي' : 'English'}</span>
+              <span>{lang === 'en' ? 'عربي' : 'EN'}</span>
             </button>
 
             {/* Theme Switcher */}
             <button
               onClick={toggleTheme}
+              aria-label="Toggle Dark or Light Theme"
               style={{
                 background: 'var(--bg-glass)',
                 border: '1px solid var(--border-color)',
@@ -139,6 +137,7 @@ export const Navbar = () => {
                 alignItems: 'center',
                 justifyContent: 'center',
                 transition: 'var(--transition-smooth)',
+                flexShrink: 0,
               }}
               title="Toggle Dark/Light Theme"
             >
@@ -148,35 +147,31 @@ export const Navbar = () => {
             {/* View Resume Button */}
             <button
               onClick={() => setIsResumeOpen(true)}
+              className="nav-resume-btn"
               style={{
                 background: 'var(--bg-glass)',
                 border: '1px solid var(--border-color)',
                 color: 'var(--text-primary)',
-                padding: '8px 16px',
+                padding: '8px 15px',
                 borderRadius: 'var(--radius-full)',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px',
-                fontSize: '0.88rem',
+                fontSize: '0.86rem',
                 fontWeight: 600,
                 transition: 'var(--transition-smooth)',
               }}
             >
               <FileText size={16} />
-              <span>{t("nav.resume")}</span>
+              <span>{t('nav.resume')}</span>
             </button>
 
             {/* Mobile Menu Toggle */}
             <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'var(--text-primary)',
-                cursor: 'pointer',
-                display: 'none',
-              }}
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileMenuOpen}
               className="mobile-menu-btn"
             >
               {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
@@ -197,12 +192,13 @@ export const Navbar = () => {
               padding: '20px 24px',
               display: 'flex',
               flexDirection: 'column',
-              gap: '16px',
+              gap: '14px',
+              boxShadow: 'var(--shadow-lg)',
             }}
           >
             {navLinks.map((link) => (
               <a
-                key={link.name}
+                key={link.href}
                 href={link.href}
                 onClick={() => setMobileMenuOpen(false)}
                 style={{
@@ -210,6 +206,7 @@ export const Navbar = () => {
                   textDecoration: 'none',
                   fontSize: '1rem',
                   fontWeight: 600,
+                  padding: '6px 0',
                 }}
               >
                 {link.name}

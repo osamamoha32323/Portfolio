@@ -2,42 +2,38 @@ import React, { useState, useEffect } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { supabase } from '../lib/supabaseClient';
 import { ImageCropperModal } from './ImageCropperModal';
+import { normalizeExternalUrl, formatDisplayUrl } from '../utils/urlHelpers';
 import {
   User,
   Cpu,
   Briefcase,
-  Wrench,
   GitCommit,
   Award,
   Mail,
-  Save,
   Download,
+  Upload,
   RotateCcw,
   Plus,
   Trash2,
   CheckCircle2,
   Image as ImageIcon,
-  ExternalLink,
-  Globe,
   Inbox,
   Phone,
   MapPin,
   Clock,
   Eye,
-  EyeOff,
   RefreshCw,
-  AlertCircle,
-  Crop
+  Crop,
+  ExternalLink,
 } from 'lucide-react';
 
 export const AdminControlContent = ({
   formData,
   setFormData,
   saveSuccess,
-  handleSaveAll,
   exportDataJSON,
+  importDataJSON,
   resetToDefault,
-  handleImageUpload,
   updateNestedState,
 }) => {
   const { lang } = useLanguage();
@@ -68,13 +64,11 @@ export const AdminControlContent = ({
         const { data: urlData } = supabase.storage
           .from('portfolio-images')
           .getPublicUrl(fileName);
-
         updateNestedState('personalInfo.suitImage', urlData.publicUrl);
       } else {
-        // Fallback to Data URL if storage bucket fails
         updateNestedState('personalInfo.suitImage', croppedDataUrl);
       }
-    } catch (err) {
+    } catch {
       updateNestedState('personalInfo.suitImage', croppedDataUrl);
     } finally {
       setIsUploadingCropped(false);
@@ -103,12 +97,12 @@ export const AdminControlContent = ({
   };
 
   const deleteRequest = async (id) => {
+    const target = contactRequests.find((r) => r.id === id);
     await supabase.from('contact_requests').delete().eq('id', id);
     setContactRequests((prev) => prev.filter((r) => r.id !== id));
-    setUnreadCount((c) => {
-      const wasUnread = contactRequests.find((r) => r.id === id && !r.is_read);
-      return wasUnread ? Math.max(0, c - 1) : c;
-    });
+    if (target && !target.is_read) {
+      setUnreadCount((c) => Math.max(0, c - 1));
+    }
   };
 
   useEffect(() => {
@@ -134,7 +128,7 @@ export const AdminControlContent = ({
   const updateArrayItem = (arrayName, index, field, value) => {
     setFormData((prev) => {
       const newArray = [...(prev[arrayName] || [])];
-      newArray[index] = { ...newArray[index], [field]: value };
+      newArray[index] = { ...(newArray[index] || {}), [field]: value };
       return { ...prev, [arrayName]: newArray };
     });
   };
@@ -155,10 +149,35 @@ export const AdminControlContent = ({
     }));
   };
 
+  const handleImportFile = (e) => {
+    const file = e.target.files?.[0];
+    if (!file || !importDataJSON) return;
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      try {
+        const parsed = JSON.parse(evt.target.result);
+        await importDataJSON(parsed);
+      } catch {
+        alert(isAr ? 'ملف JSON غير صالح.' : 'Invalid JSON file.');
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  const linkPreviewItems = [
+    { label: 'GitHub', value: formData.personalInfo?.github },
+    { label: 'LinkedIn', value: formData.personalInfo?.linkedin },
+    { label: 'Portfolio', value: formData.personalInfo?.portfolioUrl },
+    { label: 'WhatsApp', value: formData.personalInfo?.whatsapp },
+    { label: 'Upwork', value: formData.personalInfo?.upwork },
+  ];
+
   return (
-    <div style={{ display: 'flex', flex: 1, overflow: 'hidden', height: '100%' }}>
+    <div className="admin-layout" style={{ display: 'flex', flex: 1, overflow: 'hidden', height: '100%' }}>
       {/* Sidebar Navigation - 7 Tabs */}
       <div
+        className="admin-sidebar"
         style={{
           width: '240px',
           background: 'var(--bg-secondary)',
@@ -172,12 +191,22 @@ export const AdminControlContent = ({
           flexShrink: 0,
         }}
       >
-        <div style={{ padding: '0 8px 12px 8px', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+        <div
+          style={{
+            padding: '0 8px 10px 8px',
+            fontSize: '0.74rem',
+            fontWeight: 700,
+            color: 'var(--text-muted)',
+            textTransform: 'uppercase',
+            letterSpacing: '0.05em',
+          }}
+        >
           {isAr ? 'أقسام الموقع الـ 7' : 'SITE NAVIGATION SECTIONS'}
         </div>
 
         {tabs.map((tab) => (
           <button
+            type="button"
             key={tab.id}
             onClick={() => {
               setActiveTab(tab.id);
@@ -187,71 +216,144 @@ export const AdminControlContent = ({
               display: 'flex',
               alignItems: 'center',
               gap: '12px',
-              padding: '12px 16px',
+              padding: '11px 14px',
               borderRadius: 'var(--radius-md)',
               border: 'none',
-              background: activeTab === tab.id
-                ? (tab.id === 'inbox' ? 'rgba(249,115,22,0.15)' : 'var(--accent-glow)')
-                : 'transparent',
-              color: activeTab === tab.id
-                ? (tab.id === 'inbox' ? '#f97316' : 'var(--accent-cyan)')
-                : 'var(--text-secondary)',
+              background:
+                activeTab === tab.id
+                  ? tab.id === 'inbox'
+                    ? 'rgba(249,115,22,0.15)'
+                    : 'var(--accent-glow)'
+                  : 'transparent',
+              color:
+                activeTab === tab.id
+                  ? tab.id === 'inbox'
+                    ? '#f97316'
+                    : 'var(--accent-cyan)'
+                  : 'var(--text-secondary)',
               fontWeight: activeTab === tab.id ? 700 : 500,
               textAlign: isAr ? 'right' : 'left',
               cursor: 'pointer',
-              fontSize: '0.92rem',
+              fontSize: '0.9rem',
               transition: 'var(--transition-smooth)',
               position: 'relative',
+              whiteSpace: 'nowrap',
             }}
           >
             {tab.icon}
             <span>{tab.label}</span>
             {tab.badge && (
-              <span style={{
-                marginLeft: 'auto',
-                background: '#f97316',
-                color: '#fff',
-                borderRadius: '999px',
-                fontSize: '0.72rem',
-                fontWeight: 800,
-                padding: '1px 7px',
-                minWidth: '20px',
-                textAlign: 'center',
-                boxShadow: '0 0 8px rgba(249,115,22,0.5)',
-                animation: 'pulse 2s infinite',
-              }}>
+              <span
+                style={{
+                  marginInlineStart: 'auto',
+                  background: '#f97316',
+                  color: '#fff',
+                  borderRadius: '999px',
+                  fontSize: '0.72rem',
+                  fontWeight: 800,
+                  padding: '1px 7px',
+                  minWidth: '20px',
+                  textAlign: 'center',
+                  boxShadow: '0 0 8px rgba(249,115,22,0.5)',
+                }}
+              >
                 {tab.badge}
               </span>
             )}
           </button>
         ))}
 
-        <div style={{ marginTop: 'auto', paddingTop: '16px', borderTop: '1px solid var(--border-color)' }}>
+        {/* Backup / Import / Reset Controls */}
+        <div
+          style={{
+            marginTop: 'auto',
+            paddingTop: '14px',
+            borderTop: '1px solid var(--border-color)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '8px',
+          }}
+        >
           <button
+            type="button"
             onClick={exportDataJSON}
             style={{
               display: 'flex',
               alignItems: 'center',
-              gap: '10px',
+              gap: '9px',
               width: '100%',
-              padding: '10px 14px',
+              padding: '9px 12px',
               borderRadius: 'var(--radius-sm)',
               border: '1px solid var(--border-color)',
               background: 'var(--bg-glass)',
               color: 'var(--text-secondary)',
               fontSize: '0.82rem',
               cursor: 'pointer',
-              marginBottom: '8px',
             }}
           >
-            <Download size={16} />
-            <span>{isAr ? 'تحميل نسسخة JSON' : 'Backup JSON'}</span>
+            <Download size={15} />
+            <span>{isAr ? 'تحميل نسخة احتياطية JSON' : 'Export Backup JSON'}</span>
           </button>
+
+          {importDataJSON && (
+            <>
+              <input
+                type="file"
+                accept="application/json,.json"
+                id="import-json-backup"
+                style={{ display: 'none' }}
+                onChange={handleImportFile}
+              />
+              <label
+                htmlFor="import-json-backup"
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '9px',
+                  width: '100%',
+                  padding: '9px 12px',
+                  borderRadius: 'var(--radius-sm)',
+                  border: '1px solid var(--border-color)',
+                  background: 'var(--bg-glass)',
+                  color: 'var(--text-secondary)',
+                  fontSize: '0.82rem',
+                  cursor: 'pointer',
+                }}
+              >
+                <Upload size={15} />
+                <span>{isAr ? 'استيراد نسخة JSON' : 'Import Backup JSON'}</span>
+              </label>
+            </>
+          )}
+
+          {resetToDefault && (
+            <button
+              type="button"
+              onClick={resetToDefault}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '9px',
+                width: '100%',
+                padding: '9px 12px',
+                borderRadius: 'var(--radius-sm)',
+                border: '1px solid rgba(239, 68, 68, 0.3)',
+                background: 'rgba(239, 68, 68, 0.08)',
+                color: '#ef4444',
+                fontSize: '0.82rem',
+                cursor: 'pointer',
+                fontWeight: 600,
+              }}
+            >
+              <RotateCcw size={15} />
+              <span>{isAr ? 'استعادة بيانات الـ CV الافتراضية' : 'Reset to CV Defaults'}</span>
+            </button>
+          )}
         </div>
       </div>
 
       {/* Content Editor Panel */}
-      <div style={{ flex: 1, padding: '28px', overflowY: 'auto', background: 'var(--bg-primary)' }}>
+      <div style={{ flex: 1, padding: '26px', overflowY: 'auto', background: 'var(--bg-primary)' }}>
         {saveSuccess && (
           <div
             style={{
@@ -268,25 +370,29 @@ export const AdminControlContent = ({
             }}
           >
             <CheckCircle2 size={20} />
-            <span>{isAr ? 'تم حفظ جميع التغييرات بنجاح وتحديث الموقع حياً!' : 'All changes saved live to your portfolio website!'}</span>
+            <span>
+              {isAr
+                ? 'تم حفظ جميع التغييرات في قاعدة بيانات Supabase وتحديث الموقع بالكامل!'
+                : 'All changes saved to Supabase DB and live across your entire portfolio!'}
+            </span>
           </div>
         )}
 
-        {/* ==================== 1. ABOUT TAB ==================== */}
+        {/* ==================== 1. ABOUT & HERO TAB ==================== */}
         {activeTab === 'about' && (
           <div>
             <h4 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '6px' }}>
-              {isAr ? 'إعدادات قسم عنّي والقسم الرئيسي (Hero)' : 'About Section & Hero Content'}
+              {isAr ? 'إعدادات القسم الرئيسي (Hero) وقسم عنّي (About)' : 'Hero & About Section Content'}
             </h4>
-            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '24px' }}>
-              {isAr ? 'تعديل البيانات الشخصية، المسمى الوظيفي، النبذة، صور الغلاف والصورة الشخصية باللغتين العربية والإنجليزية.' : 'Manage personal info, headlines, availability status, profile suit photo, cover banner, and stat counters.'}
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '22px' }}>
+              {isAr
+                ? 'تعديل البيانات الشخصية، المسمى الوظيفي، النبذة، صور الغلاف والصورة الشخصية، ملف السيرة الذاتية، وإحصائيات الموقع.'
+                : 'Manage personal info, bilingual headlines, availability, profile photos, resume PDF, about narrative, and stat counters.'}
             </p>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px' }}>
+            <div className="admin-grid-2">
               <div>
-                <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
-                  {isAr ? 'الاسم الكامل' : 'Full Name'}
-                </label>
+                <label className="admin-label">{isAr ? 'الاسم الكامل (Footer & CV)' : 'Full Name (Footer & CV)'}</label>
                 <input
                   type="text"
                   value={formData.personalInfo?.name || ''}
@@ -296,9 +402,7 @@ export const AdminControlContent = ({
               </div>
 
               <div>
-                <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
-                  {isAr ? 'اسم العلامة التجارية' : 'Brand Display Name'}
-                </label>
+                <label className="admin-label">{isAr ? 'اسم العلامة التجارية (English)' : 'Brand Display Name (English)'}</label>
                 <input
                   type="text"
                   value={formData.personalInfo?.brandName || ''}
@@ -308,9 +412,27 @@ export const AdminControlContent = ({
               </div>
 
               <div>
-                <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
-                  {isAr ? 'المسمى الوظيفي (English)' : 'Headline Title / Role Statement (English)'}
-                </label>
+                <label className="admin-label">{isAr ? 'اسم العلامة التجارية (بالعربية)' : 'Brand Display Name (Arabic)'}</label>
+                <input
+                  type="text"
+                  value={formData.personalInfo?.brandNameAr || ''}
+                  onChange={(e) => updateNestedState('personalInfo.brandNameAr', e.target.value)}
+                  className="admin-input"
+                />
+              </div>
+
+              <div>
+                <label className="admin-label">{isAr ? 'شريط التقنيات الرئيسي (Hero Tech Highlight)' : 'Hero Tech Stack Highlight'}</label>
+                <input
+                  type="text"
+                  value={formData.personalInfo?.heroTechHighlight || ''}
+                  onChange={(e) => updateNestedState('personalInfo.heroTechHighlight', e.target.value)}
+                  className="admin-input"
+                />
+              </div>
+
+              <div>
+                <label className="admin-label">{isAr ? 'المسمى الوظيفي (English)' : 'Headline Title (English)'}</label>
                 <input
                   type="text"
                   value={formData.personalInfo?.title || ''}
@@ -320,21 +442,17 @@ export const AdminControlContent = ({
               </div>
 
               <div>
-                <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
-                  {isAr ? 'المسمى الوظيفي (بالعربية 🇸🇦)' : 'Headline Title / Role Statement (Arabic)'}
-                </label>
+                <label className="admin-label">{isAr ? 'المسمى الوظيفي (بالعربية)' : 'Headline Title (Arabic)'}</label>
                 <input
                   type="text"
-                  value={formData.personalInfo?.titleAr || 'مطور ويب متكامل (Full Stack) ومهندس أمن سيبراني'}
+                  value={formData.personalInfo?.titleAr || ''}
                   onChange={(e) => updateNestedState('personalInfo.titleAr', e.target.value)}
                   className="admin-input"
                 />
               </div>
 
               <div>
-                <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
-                  {isAr ? 'النبذة والوصف (English)' : 'Subtitle / Bio Statement (English)'}
-                </label>
+                <label className="admin-label">{isAr ? 'النبذة الرئيسية (English)' : 'Hero Subtitle (English)'}</label>
                 <textarea
                   rows={3}
                   value={formData.personalInfo?.subtitle || ''}
@@ -344,21 +462,17 @@ export const AdminControlContent = ({
               </div>
 
               <div>
-                <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
-                  {isAr ? 'النبذة والوصف (بالعربية 🇸🇦)' : 'Subtitle / Bio Statement (Arabic)'}
-                </label>
+                <label className="admin-label">{isAr ? 'النبذة الرئيسية (بالعربية)' : 'Hero Subtitle (Arabic)'}</label>
                 <textarea
                   rows={3}
-                  value={formData.personalInfo?.subtitleAr || 'أبني تطبيقات الويب الحديثة، والأنظمة التجارية، وأدوات الأتمتة التي تساعد الشركات على النمو بشكل أسرع.'}
+                  value={formData.personalInfo?.subtitleAr || ''}
                   onChange={(e) => updateNestedState('personalInfo.subtitleAr', e.target.value)}
                   className="admin-input"
                 />
               </div>
 
               <div>
-                <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
-                  {isAr ? 'الموقع / الدولة' : 'Location'}
-                </label>
+                <label className="admin-label">{isAr ? 'الموقع (English)' : 'Location (English)'}</label>
                 <input
                   type="text"
                   value={formData.personalInfo?.location || ''}
@@ -368,9 +482,17 @@ export const AdminControlContent = ({
               </div>
 
               <div>
-                <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
-                  {isAr ? 'حالة التفرغ (English & Arabic)' : 'Availability Status'}
-                </label>
+                <label className="admin-label">{isAr ? 'الموقع (بالعربية)' : 'Location (Arabic)'}</label>
+                <input
+                  type="text"
+                  value={formData.personalInfo?.locationAr || ''}
+                  onChange={(e) => updateNestedState('personalInfo.locationAr', e.target.value)}
+                  className="admin-input"
+                />
+              </div>
+
+              <div>
+                <label className="admin-label">{isAr ? 'حالة التفرغ (English)' : 'Availability Status (English)'}</label>
                 <input
                   type="text"
                   value={formData.personalInfo?.availability || ''}
@@ -379,18 +501,132 @@ export const AdminControlContent = ({
                 />
               </div>
 
-              {/* Photos & Graphics */}
-              <div style={{ gridColumn: 'span 2', marginTop: '10px', background: 'var(--bg-secondary)', padding: '18px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
+              <div>
+                <label className="admin-label">{isAr ? 'حالة التفرغ (بالعربية)' : 'Availability Status (Arabic)'}</label>
+                <input
+                  type="text"
+                  value={formData.personalInfo?.availabilityAr || ''}
+                  onChange={(e) => updateNestedState('personalInfo.availabilityAr', e.target.value)}
+                  className="admin-input"
+                />
+              </div>
+
+              {/* About Narrative Section */}
+              <div
+                className="admin-span-2"
+                style={{
+                  background: 'var(--bg-secondary)',
+                  padding: '18px',
+                  borderRadius: 'var(--radius-md)',
+                  border: '1px solid var(--border-color)',
+                }}
+              >
+                <h5 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '14px', color: 'var(--accent-cyan)' }}>
+                  {isAr ? 'محتوى قسم "من أنا" (About Bio & Highlights)' : 'About Section Narrative & Highlights'}
+                </h5>
+                <div className="admin-grid-2">
+                  <div>
+                    <label className="admin-label">About Heading (English)</label>
+                    <input
+                      type="text"
+                      value={formData.about?.headingEn || ''}
+                      onChange={(e) => updateNestedState('about.headingEn', e.target.value)}
+                      className="admin-input"
+                    />
+                  </div>
+                  <div>
+                    <label className="admin-label">عنوان قسم عنّي (بالعربية)</label>
+                    <input
+                      type="text"
+                      value={formData.about?.headingAr || ''}
+                      onChange={(e) => updateNestedState('about.headingAr', e.target.value)}
+                      className="admin-input"
+                    />
+                  </div>
+                  <div>
+                    <label className="admin-label">Paragraph 1 (English)</label>
+                    <textarea
+                      rows={3}
+                      value={formData.about?.paragraph1En || ''}
+                      onChange={(e) => updateNestedState('about.paragraph1En', e.target.value)}
+                      className="admin-input"
+                    />
+                  </div>
+                  <div>
+                    <label className="admin-label">الفقرة الأولى (بالعربية)</label>
+                    <textarea
+                      rows={3}
+                      value={formData.about?.paragraph1Ar || ''}
+                      onChange={(e) => updateNestedState('about.paragraph1Ar', e.target.value)}
+                      className="admin-input"
+                    />
+                  </div>
+                  <div>
+                    <label className="admin-label">Paragraph 2 (English)</label>
+                    <textarea
+                      rows={3}
+                      value={formData.about?.paragraph2En || ''}
+                      onChange={(e) => updateNestedState('about.paragraph2En', e.target.value)}
+                      className="admin-input"
+                    />
+                  </div>
+                  <div>
+                    <label className="admin-label">الفقرة الثانية (بالعربية)</label>
+                    <textarea
+                      rows={3}
+                      value={formData.about?.paragraph2Ar || ''}
+                      onChange={(e) => updateNestedState('about.paragraph2Ar', e.target.value)}
+                      className="admin-input"
+                    />
+                  </div>
+                  <div>
+                    <label className="admin-label">Highlights (English — one per line)</label>
+                    <textarea
+                      rows={3}
+                      value={Array.isArray(formData.about?.highlightsEn) ? formData.about.highlightsEn.join('\n') : ''}
+                      onChange={(e) => updateNestedState('about.highlightsEn', e.target.value.split('\n'))}
+                      className="admin-input"
+                    />
+                  </div>
+                  <div>
+                    <label className="admin-label">نقاط التميز (بالعربية — سطر لكل نقطة)</label>
+                    <textarea
+                      rows={3}
+                      value={Array.isArray(formData.about?.highlightsAr) ? formData.about.highlightsAr.join('\n') : ''}
+                      onChange={(e) => updateNestedState('about.highlightsAr', e.target.value.split('\n'))}
+                      className="admin-input"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Circular Profile Photo */}
+              <div
+                className="admin-span-2"
+                style={{
+                  background: 'var(--bg-secondary)',
+                  padding: '18px',
+                  borderRadius: 'var(--radius-md)',
+                  border: '1px solid var(--border-color)',
+                }}
+              >
                 <label style={{ fontSize: '0.9rem', fontWeight: 700, display: 'block', marginBottom: '12px', color: 'var(--text-primary)' }}>
-                  <Crop size={16} style={{ display: 'inline', marginLeft: '6px', verticalAlign: 'middle' }} />
-                  {isAr ? 'الصورة الشخصية الدائرية (Hero & About Photo)' : 'Circular Profile Suit Photo (Hero & About)'}
+                  <Crop size={16} style={{ display: 'inline', marginInlineEnd: '6px', verticalAlign: 'middle' }} />
+                  {isAr ? 'الصورة الشخصية الدائرية (Hero Photo)' : 'Circular Profile Suit Photo (Hero)'}
                 </label>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flexWrap: 'wrap' }}>
                   {formData.personalInfo?.suitImage && (
                     <img
                       src={formData.personalInfo.suitImage}
                       alt="Suit Preview"
-                      style={{ width: '70px', height: '70px', borderRadius: '50%', objectFit: 'cover', border: '3px solid var(--accent-cyan)', boxShadow: '0 0 15px rgba(56, 189, 248, 0.3)' }}
+                      style={{
+                        width: '70px',
+                        height: '70px',
+                        borderRadius: '50%',
+                        objectFit: 'cover',
+                        border: '3px solid var(--accent-cyan)',
+                        boxShadow: '0 0 15px rgba(56, 189, 248, 0.3)',
+                      }}
                     />
                   )}
                   <input
@@ -399,15 +635,13 @@ export const AdminControlContent = ({
                     id="suit-photo-cropper-input"
                     style={{ display: 'none' }}
                     onChange={(e) => {
-                      const file = e.target.files[0];
+                      const file = e.target.files?.[0];
                       if (file) {
                         const reader = new FileReader();
-                        reader.onloadend = () => {
-                          setCropperImageSrc(reader.result);
-                        };
+                        reader.onloadend = () => setCropperImageSrc(reader.result);
                         reader.readAsDataURL(file);
                       }
-                      e.target.value = ''; // Reset input
+                      e.target.value = '';
                     }}
                   />
                   <label
@@ -424,7 +658,6 @@ export const AdminControlContent = ({
                       fontSize: '0.85rem',
                       fontWeight: 700,
                       cursor: isUploadingCropped ? 'wait' : 'pointer',
-                      transition: 'all 0.2s ease',
                     }}
                   >
                     <Crop size={16} />
@@ -434,19 +667,24 @@ export const AdminControlContent = ({
                         : (isAr ? 'اختيار صورة وقصها داخل الدائرة' : 'Choose Photo & Crop Circle')}
                     </span>
                   </label>
-                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                    {isAr ? 'يمكنك تحريك وتكبير الجزء المطلوب داخل الدائرة' : 'Drag & zoom circle to position face'}
-                  </span>
                 </div>
               </div>
 
-              {/* LinkedIn Banner Photo */}
-              <div style={{ gridColumn: 'span 2', background: 'var(--bg-secondary)', padding: '18px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
+              {/* Cover Banner Photo */}
+              <div
+                className="admin-span-2"
+                style={{
+                  background: 'var(--bg-secondary)',
+                  padding: '18px',
+                  borderRadius: 'var(--radius-md)',
+                  border: '1px solid var(--border-color)',
+                }}
+              >
                 <label style={{ fontSize: '0.9rem', fontWeight: 700, display: 'block', marginBottom: '12px', color: 'var(--text-primary)' }}>
-                  <ImageIcon size={16} style={{ display: 'inline', marginLeft: '6px', verticalAlign: 'middle' }} />
-                  {isAr ? 'صورة الغلاف الرأسية (LinkedIn Banner)' : 'Cover Banner Graphic Image (LinkedIn Banner)'}
+                  <ImageIcon size={16} style={{ display: 'inline', marginInlineEnd: '6px', verticalAlign: 'middle' }} />
+                  {isAr ? 'صورة الغلاف الرأسية (Hero Cover Banner)' : 'Cover Banner Image (Hero Banner)'}
                 </label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
                   {formData.personalInfo?.linkedinBanner && formData.personalInfo.linkedinBanner !== '__uploading__' && (
                     <img
                       src={formData.personalInfo.linkedinBanner}
@@ -454,105 +692,102 @@ export const AdminControlContent = ({
                       style={{ width: '160px', height: '56px', borderRadius: '8px', objectFit: 'cover', border: '2px solid var(--accent-cyan)' }}
                     />
                   )}
-                  <div>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      id="linkedin-banner-input"
-                      style={{ display: 'none' }}
-                      onChange={async (e) => {
-                        const file = e.target.files[0];
-                        if (!file) return;
-
-                        updateNestedState('personalInfo.linkedinBanner', '__uploading__');
-
-                        const fileName = `banners/banner-${Date.now()}.${file.name.split('.').pop()}`;
-                        const { error: uploadError } = await supabase.storage
-                          .from('portfolio-images')
-                          .upload(fileName, file, { upsert: true });
-
-                        if (uploadError) {
-                          alert(`فشل رفع غلاف البانر: ${uploadError.message}`);
-                          return;
-                        }
-
-                        const { data: urlData } = supabase.storage
-                          .from('portfolio-images')
-                          .getPublicUrl(fileName);
-
-                        updateNestedState('personalInfo.linkedinBanner', urlData.publicUrl);
-                      }}
-                    />
-                    <label
-                      htmlFor="linkedin-banner-input"
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '8px',
-                        padding: '9px 18px',
-                        borderRadius: 'var(--radius-sm)',
-                        background: 'rgba(56, 189, 248, 0.15)',
-                        border: '1px solid var(--accent-cyan)',
-                        color: 'var(--accent-cyan)',
-                        fontSize: '0.85rem',
-                        fontWeight: 700,
-                        cursor: formData.personalInfo?.linkedinBanner === '__uploading__' ? 'wait' : 'pointer',
-                        transition: 'all 0.2s ease',
-                      }}
-                    >
-                      <ImageIcon size={16} />
-                      <span>
-                        {formData.personalInfo?.linkedinBanner === '__uploading__'
-                          ? (isAr ? 'جاري رفع الغلاف...' : 'Uploading Banner...')
-                          : (isAr ? 'رفع صورة الغلاف' : 'Upload Banner Image')}
-                      </span>
-                    </label>
-                  </div>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    id="linkedin-banner-input"
+                    style={{ display: 'none' }}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      const prevBanner = formData.personalInfo?.linkedinBanner || '/images/linkedin-banner.png';
+                      updateNestedState('personalInfo.linkedinBanner', '__uploading__');
+                      const fileName = `banners/banner-${Date.now()}.${file.name.split('.').pop()}`;
+                      const { error: uploadError } = await supabase.storage
+                        .from('portfolio-images')
+                        .upload(fileName, file, { upsert: true });
+                      if (uploadError) {
+                        alert(`فشل رفع غلاف البانر: ${uploadError.message}`);
+                        updateNestedState('personalInfo.linkedinBanner', prevBanner);
+                        return;
+                      }
+                      const { data: urlData } = supabase.storage.from('portfolio-images').getPublicUrl(fileName);
+                      updateNestedState('personalInfo.linkedinBanner', urlData.publicUrl);
+                    }}
+                  />
+                  <label
+                    htmlFor="linkedin-banner-input"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      padding: '9px 18px',
+                      borderRadius: 'var(--radius-sm)',
+                      background: 'rgba(56, 189, 248, 0.15)',
+                      border: '1px solid var(--accent-cyan)',
+                      color: 'var(--accent-cyan)',
+                      fontSize: '0.85rem',
+                      fontWeight: 700,
+                      cursor: formData.personalInfo?.linkedinBanner === '__uploading__' ? 'wait' : 'pointer',
+                    }}
+                  >
+                    <ImageIcon size={16} />
+                    <span>
+                      {formData.personalInfo?.linkedinBanner === '__uploading__'
+                        ? (isAr ? 'جاري رفع الغلاف...' : 'Uploading Banner...')
+                        : (isAr ? 'رفع صورة الغلاف' : 'Upload Banner Image')}
+                    </span>
+                  </label>
                   <input
                     type="text"
-                    value={formData.personalInfo?.linkedinBanner && formData.personalInfo.linkedinBanner !== '__uploading__' ? formData.personalInfo.linkedinBanner : ''}
+                    value={
+                      formData.personalInfo?.linkedinBanner && formData.personalInfo.linkedinBanner !== '__uploading__'
+                        ? formData.personalInfo.linkedinBanner
+                        : ''
+                    }
                     onChange={(e) => updateNestedState('personalInfo.linkedinBanner', e.target.value)}
-                    placeholder="https://..."
+                    placeholder="/images/linkedin-banner.png or https://..."
                     className="admin-input"
-                    style={{ maxWidth: '300px' }}
+                    style={{ flex: 1, minWidth: '220px' }}
                   />
                 </div>
               </div>
 
-              {/* Resume / CV PDF File Uploader */}
-              <div style={{ marginTop: '24px', paddingTop: '18px', borderTop: '1px dashed var(--border-color)' }}>
-                <label style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '8px' }}>
+              {/* Resume / CV PDF Uploader */}
+              <div
+                className="admin-span-2"
+                style={{
+                  background: 'var(--bg-secondary)',
+                  padding: '18px',
+                  borderRadius: 'var(--radius-md)',
+                  border: '1px solid var(--border-color)',
+                }}
+              >
+                <label style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '10px' }}>
                   📄 {isAr ? 'ملف السيرة الذاتية (CV / Resume PDF)' : 'Resume / CV PDF Document'}
                 </label>
-                <div style={{ display: 'flex', gap: '16px', alignItems: 'center', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', gap: '14px', alignItems: 'center', flexWrap: 'wrap' }}>
                   <input
                     type="file"
                     accept=".pdf,application/pdf"
                     id="cv-pdf-upload-input"
                     style={{ display: 'none' }}
                     onChange={async (e) => {
-                      const file = e.target.files[0];
+                      const file = e.target.files?.[0];
                       if (!file) return;
-
+                      const prevUrl = formData.personalInfo?.resumePdfUrl || '/resume.pdf';
                       updateNestedState('personalInfo.resumePdfUrl', '__uploading__');
-
                       const fileName = `resumes/Osama_Mohamed_Resume_${Date.now()}.pdf`;
                       const { error: uploadError } = await supabase.storage
                         .from('portfolio-images')
                         .upload(fileName, file, { upsert: true, contentType: 'application/pdf' });
-
                       if (uploadError) {
                         alert(`فشل رفع ملف السيرة الذاتية: ${uploadError.message}`);
-                        updateNestedState('personalInfo.resumePdfUrl', formData.personalInfo?.resumePdfUrl || '/resume.pdf');
+                        updateNestedState('personalInfo.resumePdfUrl', prevUrl);
                         return;
                       }
-
-                      const { data: urlData } = supabase.storage
-                        .from('portfolio-images')
-                        .getPublicUrl(fileName);
-
+                      const { data: urlData } = supabase.storage.from('portfolio-images').getPublicUrl(fileName);
                       updateNestedState('personalInfo.resumePdfUrl', urlData.publicUrl);
-                      alert(isAr ? 'تم رفع ملف السيرة الذاتية الجديد بنجاح!' : 'Resume PDF uploaded successfully!');
                     }}
                   />
                   <label
@@ -574,14 +809,17 @@ export const AdminControlContent = ({
                     <span>
                       {formData.personalInfo?.resumePdfUrl === '__uploading__'
                         ? (isAr ? 'جاري رفع الـ CV...' : 'Uploading CV...')
-                        : (isAr ? '📤 رفع ملف CV جديد (PDF)' : 'Upload New CV PDF')}
+                        : (isAr ? 'رفع ملف CV جديد (PDF)' : 'Upload New CV PDF')}
                     </span>
                   </label>
-
                   <div style={{ flex: 1, minWidth: '240px' }}>
                     <input
                       type="text"
-                      value={formData.personalInfo?.resumePdfUrl || '/resume.pdf'}
+                      value={
+                        formData.personalInfo?.resumePdfUrl === '__uploading__'
+                          ? ''
+                          : formData.personalInfo?.resumePdfUrl || '/resume.pdf'
+                      }
                       onChange={(e) => updateNestedState('personalInfo.resumePdfUrl', e.target.value)}
                       placeholder="/resume.pdf or https://..."
                       className="admin-input"
@@ -591,9 +829,11 @@ export const AdminControlContent = ({
               </div>
 
               {/* Stats Counters */}
-              <div style={{ gridColumn: 'span 2', marginTop: '16px' }}>
+              <div className="admin-span-2" style={{ marginTop: '8px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
-                  <h5 style={{ fontSize: '1rem', fontWeight: 700 }}>{isAr ? 'عدادات الإحصائيات (About Stats)' : 'About Stats Counters'}</h5>
+                  <h5 style={{ fontSize: '1rem', fontWeight: 700 }}>
+                    {isAr ? 'عدادات الإحصائيات (About Stats)' : 'About Stats Counters'}
+                  </h5>
                   <button
                     type="button"
                     onClick={() => addArrayItem('stats', { value: '1+', labelEn: 'New Stat', labelAr: 'إحصائية جديدة' })}
@@ -616,7 +856,7 @@ export const AdminControlContent = ({
                   </button>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+                <div className="admin-grid-2">
                   {(formData.stats || []).map((stat, idx) => (
                     <div
                       key={idx}
@@ -647,9 +887,7 @@ export const AdminControlContent = ({
                         <Trash2 size={14} />
                       </button>
 
-                      <label style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
-                        {isAr ? 'القيمة الرقمية (مثال: +3 أو %100)' : 'Value (e.g. 3+ or 100%)'}
-                      </label>
+                      <label className="admin-label">{isAr ? 'القيمة الرقمية' : 'Value (e.g. 3+ or 100%)'}</label>
                       <input
                         type="text"
                         value={stat.value || ''}
@@ -658,9 +896,7 @@ export const AdminControlContent = ({
                         style={{ marginBottom: '8px' }}
                       />
 
-                      <label style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
-                        {isAr ? 'العنوان (English)' : 'Label (English)'}
-                      </label>
+                      <label className="admin-label">Label (English)</label>
                       <input
                         type="text"
                         value={stat.labelEn || stat.label?.en || ''}
@@ -669,9 +905,7 @@ export const AdminControlContent = ({
                         style={{ marginBottom: '8px' }}
                       />
 
-                      <label style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '4px' }}>
-                        {isAr ? 'العنوان (بالعربية 🇸🇦)' : 'Label (Arabic / بالعربية)'}
-                      </label>
+                      <label className="admin-label">العنوان (بالعربية)</label>
                       <input
                         type="text"
                         value={stat.labelAr || stat.label?.ar || ''}
@@ -686,23 +920,35 @@ export const AdminControlContent = ({
           </div>
         )}
 
-        {/* ==================== 2. SKILLS TAB ==================== */}
+        {/* ==================== 2. SKILLS & CERTS TAB ==================== */}
         {activeTab === 'skills' && (
           <div>
             <h4 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '6px' }}>
               {isAr ? 'قسم المهارات والشهادات المعتمدة' : 'Skills & Certificates Section'}
             </h4>
-            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '24px' }}>
-              {isAr ? 'إدارة فئات التكنولوجيا، أدوات البرمجة، والشهادات الرسمية من Cisco و AASTMT.' : 'Manage tech stack categories, programming skills, tools, and verified professional certificates.'}
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '22px' }}>
+              {isAr
+                ? 'إدارة فئات المهارات التقنية، المهارات الشخصية، والشهادات المعتمدة.'
+                : 'Manage technical skill categories, soft skills, and verified certifications.'}
             </p>
 
             {/* Tech Stack Categories */}
-            <div style={{ marginBottom: '32px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                <h5 style={{ fontSize: '1.05rem', fontWeight: 700 }}>{isAr ? `فئات التقنيات (${formData.techStackCategorized?.length || 0})` : `Tech Stack Categories (${formData.techStackCategorized?.length || 0})`}</h5>
+            <div style={{ marginBottom: '28px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+                <h5 style={{ fontSize: '1.05rem', fontWeight: 700 }}>
+                  {isAr
+                    ? `فئات التقنيات (${formData.techStackCategorized?.length || 0})`
+                    : `Tech Stack Categories (${formData.techStackCategorized?.length || 0})`}
+                </h5>
                 <button
                   type="button"
-                  onClick={() => addArrayItem('techStackCategorized', { categoryEn: 'New Category', categoryAr: 'قسم جديد', items: ['Skill 1'] })}
+                  onClick={() =>
+                    addArrayItem('techStackCategorized', {
+                      categoryEn: 'New Category',
+                      categoryAr: 'قسم جديد',
+                      items: ['Skill 1'],
+                    })
+                  }
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -722,7 +968,7 @@ export const AdminControlContent = ({
                 </button>
               </div>
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                 {(formData.techStackCategorized || []).map((cat, idx) => (
                   <div
                     key={idx}
@@ -730,13 +976,13 @@ export const AdminControlContent = ({
                       background: 'var(--bg-secondary)',
                       border: '1px solid var(--border-color)',
                       borderRadius: 'var(--radius-md)',
-                      padding: '18px',
+                      padding: '16px',
                     }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', flex: 1, marginRight: isAr ? 0 : '16px', marginLeft: isAr ? '16px' : 0 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', marginBottom: '12px' }}>
+                      <div className="admin-grid-2" style={{ flex: 1 }}>
                         <div>
-                          <label style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Category (English)</label>
+                          <label className="admin-label">Category (English)</label>
                           <input
                             type="text"
                             value={cat.categoryEn || ''}
@@ -745,7 +991,7 @@ export const AdminControlContent = ({
                           />
                         </div>
                         <div>
-                          <label style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>الفئة (بالعربية 🇸🇦)</label>
+                          <label className="admin-label">الفئة (بالعربية)</label>
                           <input
                             type="text"
                             value={cat.categoryAr || ''}
@@ -766,6 +1012,7 @@ export const AdminControlContent = ({
                           borderRadius: '6px',
                           cursor: 'pointer',
                           height: 'fit-content',
+                          marginTop: '20px',
                         }}
                       >
                         <Trash2 size={16} />
@@ -773,18 +1020,22 @@ export const AdminControlContent = ({
                     </div>
 
                     <div>
-                      <label style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
+                      <label className="admin-label">
                         {isAr ? 'قائمة المهارات (مفصولة بفاصلة)' : 'Skills List (Comma separated)'}
                       </label>
                       <input
                         type="text"
                         value={Array.isArray(cat.items) ? cat.items.join(', ') : cat.items || ''}
                         onChange={(e) => {
-                          const itemsArr = e.target.value.split(',').map((s) => s.trim());
+                          const itemsArr = e.target.value.split(',').map((s) => s.trimStart());
+                          updateArrayItem('techStackCategorized', idx, 'items', itemsArr);
+                        }}
+                        onBlur={(e) => {
+                          const itemsArr = e.target.value.split(',').map((s) => s.trim()).filter(Boolean);
                           updateArrayItem('techStackCategorized', idx, 'items', itemsArr);
                         }}
                         className="admin-input"
-                        placeholder="React, Node.js, Express, PostgreSQL"
+                        placeholder="React.js, Node.js, Express.js, PostgreSQL"
                       />
                     </div>
                   </div>
@@ -792,21 +1043,60 @@ export const AdminControlContent = ({
               </div>
             </div>
 
+            {/* Soft Skills (for Resume Preview) */}
+            <div
+              style={{
+                background: 'var(--bg-secondary)',
+                border: '1px solid var(--border-color)',
+                borderRadius: 'var(--radius-md)',
+                padding: '16px',
+                marginBottom: '28px',
+              }}
+            >
+              <label className="admin-label">
+                {isAr ? 'المهارات الشخصية في السيرة الذاتية (Soft Skills — مفصولة بفاصلة)' : 'Soft Skills (Resume Preview — Comma separated)'}
+              </label>
+              <input
+                type="text"
+                value={Array.isArray(formData.softSkills) ? formData.softSkills.join(', ') : ''}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    softSkills: e.target.value.split(',').map((s) => s.trimStart()),
+                  }))
+                }
+                onBlur={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    softSkills: e.target.value.split(',').map((s) => s.trim()).filter(Boolean),
+                  }))
+                }
+                className="admin-input"
+                placeholder="Problem Solving, Analytical Thinking, Communication, Teamwork"
+              />
+            </div>
+
             {/* Certificates */}
             <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                <h5 style={{ fontSize: '1.05rem', fontWeight: 700 }}>{isAr ? `الشهادات الاعتمادية (${formData.realCertificates?.length || 0})` : `Certificates (${formData.realCertificates?.length || 0})`}</h5>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+                <h5 style={{ fontSize: '1.05rem', fontWeight: 700 }}>
+                  {isAr
+                    ? `الشهادات المعتمدة (${formData.realCertificates?.length || 0})`
+                    : `Certificates (${formData.realCertificates?.length || 0})`}
+                </h5>
                 <button
                   type="button"
-                  onClick={() => addArrayItem('realCertificates', {
-                    id: `cert-${Date.now()}`,
-                    titleEn: 'New Certificate',
-                    titleAr: 'شهادة جديدة',
-                    issuer: 'Issuing Organization',
-                    date: '2026',
-                    credentialId: 'CRED-12345',
-                    image: '',
-                  })}
+                  onClick={() =>
+                    addArrayItem('realCertificates', {
+                      id: `cert-${Date.now()}`,
+                      titleEn: 'New Certificate',
+                      titleAr: 'شهادة جديدة',
+                      issuer: 'Issuing Organization',
+                      date: '2026',
+                      credentialId: '',
+                      image: '',
+                    })
+                  }
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -827,7 +1117,7 @@ export const AdminControlContent = ({
               </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                {(formData.realCertificates || formData.certificates || []).map((cert, idx) => (
+                {(formData.realCertificates || []).map((cert, idx) => (
                   <div
                     key={cert.id || idx}
                     style={{
@@ -839,7 +1129,7 @@ export const AdminControlContent = ({
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
                       <h6 style={{ fontSize: '0.95rem', fontWeight: 700 }}>
-                        {isAr ? `الشهادة #${idx + 1}: ${cert.titleAr || cert.titleEn}` : `Certificate #${idx + 1}: ${cert.titleEn || cert.title}`}
+                        {isAr ? `الشهادة #${idx + 1}: ${cert.titleAr || cert.titleEn}` : `Certificate #${idx + 1}: ${cert.titleEn}`}
                       </h6>
                       <button
                         type="button"
@@ -857,18 +1147,18 @@ export const AdminControlContent = ({
                       </button>
                     </div>
 
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                    <div className="admin-grid-2">
                       <div>
-                        <label style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Title (English)</label>
+                        <label className="admin-label">Title (English)</label>
                         <input
                           type="text"
-                          value={cert.titleEn || cert.title || ''}
+                          value={cert.titleEn || ''}
                           onChange={(e) => updateArrayItem('realCertificates', idx, 'titleEn', e.target.value)}
                           className="admin-input"
                         />
                       </div>
                       <div>
-                        <label style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>عنوان الشهادة (بالعربية 🇸🇦)</label>
+                        <label className="admin-label">عنوان الشهادة (بالعربية)</label>
                         <input
                           type="text"
                           value={cert.titleAr || ''}
@@ -877,7 +1167,7 @@ export const AdminControlContent = ({
                         />
                       </div>
                       <div>
-                        <label style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{isAr ? 'الجهة المصدرة' : 'Issuer'}</label>
+                        <label className="admin-label">{isAr ? 'الجهة المصدرة' : 'Issuer'}</label>
                         <input
                           type="text"
                           value={cert.issuer || ''}
@@ -886,7 +1176,17 @@ export const AdminControlContent = ({
                         />
                       </div>
                       <div>
-                        <label style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{isAr ? 'رقم الاعتماد Credential ID' : 'Credential ID / Reg No'}</label>
+                        <label className="admin-label">{isAr ? 'تاريخ الشهادة' : 'Issue Date'}</label>
+                        <input
+                          type="text"
+                          value={cert.date || ''}
+                          onChange={(e) => updateArrayItem('realCertificates', idx, 'date', e.target.value)}
+                          placeholder="May 2026"
+                          className="admin-input"
+                        />
+                      </div>
+                      <div className="admin-span-2">
+                        <label className="admin-label">{isAr ? 'رقم الاعتماد Credential ID' : 'Credential ID'}</label>
                         <input
                           type="text"
                           value={cert.credentialId || ''}
@@ -894,21 +1194,22 @@ export const AdminControlContent = ({
                           className="admin-input"
                         />
                       </div>
-                      <div style={{ gridColumn: 'span 2' }}>
-                        <label style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '8px' }}>
-                          <ImageIcon size={15} style={{ display: 'inline', marginLeft: '6px', verticalAlign: 'middle' }} />
+                      <div className="admin-span-2">
+                        <label className="admin-label">
                           {isAr ? 'صورة الشهادة المعتمدة (Scan Image)' : 'Certificate Scan Image'}
                         </label>
-                        <div style={{
-                          background: 'var(--bg-glass)',
-                          border: '1px solid var(--border-color)',
-                          borderRadius: 'var(--radius-md)',
-                          padding: '14px',
-                          display: 'flex',
-                          gap: '16px',
-                          alignItems: 'flex-start',
-                          flexWrap: 'wrap',
-                        }}>
+                        <div
+                          style={{
+                            background: 'var(--bg-glass)',
+                            border: '1px solid var(--border-color)',
+                            borderRadius: 'var(--radius-md)',
+                            padding: '14px',
+                            display: 'flex',
+                            gap: '16px',
+                            alignItems: 'center',
+                            flexWrap: 'wrap',
+                          }}
+                        >
                           {cert.image && cert.image !== '__uploading__' && (
                             <img
                               src={cert.image}
@@ -916,7 +1217,7 @@ export const AdminControlContent = ({
                               style={{ width: '110px', height: '70px', borderRadius: '4px', objectFit: 'cover', border: '2px solid var(--accent-cyan)' }}
                             />
                           )}
-                          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '10px', minWidth: '220px' }}>
                             <div>
                               <input
                                 type="file"
@@ -924,26 +1225,20 @@ export const AdminControlContent = ({
                                 id={`cert-img-${idx}`}
                                 style={{ display: 'none' }}
                                 onChange={async (e) => {
-                                  const file = e.target.files[0];
+                                  const file = e.target.files?.[0];
                                   if (!file) return;
-
+                                  const prevImage = cert.image || '';
                                   updateArrayItem('realCertificates', idx, 'image', '__uploading__');
-
                                   const fileName = `certificates/${cert.id || idx}-${Date.now()}.${file.name.split('.').pop()}`;
                                   const { error: uploadError } = await supabase.storage
                                     .from('portfolio-images')
                                     .upload(fileName, file, { upsert: true });
-
                                   if (uploadError) {
                                     alert(`فشل رفع الشهادة: ${uploadError.message}`);
-                                    updateArrayItem('realCertificates', idx, 'image', cert.image || '');
+                                    updateArrayItem('realCertificates', idx, 'image', prevImage);
                                     return;
                                   }
-
-                                  const { data: urlData } = supabase.storage
-                                    .from('portfolio-images')
-                                    .getPublicUrl(fileName);
-
+                                  const { data: urlData } = supabase.storage.from('portfolio-images').getPublicUrl(fileName);
                                   updateArrayItem('realCertificates', idx, 'image', urlData.publicUrl);
                                 }}
                               />
@@ -955,7 +1250,7 @@ export const AdminControlContent = ({
                                   gap: '8px',
                                   padding: '7px 14px',
                                   borderRadius: 'var(--radius-sm)',
-                                  background: cert.image === '__uploading__' ? 'rgba(56,189,248,0.1)' : 'rgba(56,189,248,0.15)',
+                                  background: 'rgba(56,189,248,0.15)',
                                   border: '1px solid var(--accent-cyan)',
                                   color: 'var(--accent-cyan)',
                                   fontSize: '0.82rem',
@@ -971,15 +1266,13 @@ export const AdminControlContent = ({
                                 </span>
                               </label>
                             </div>
-                            <div>
-                              <input
-                                type="text"
-                                value={cert.image && cert.image !== '__uploading__' ? cert.image : ''}
-                                onChange={(e) => updateArrayItem('realCertificates', idx, 'image', e.target.value)}
-                                placeholder="https://..."
-                                className="admin-input"
-                              />
-                            </div>
+                            <input
+                              type="text"
+                              value={cert.image && cert.image !== '__uploading__' ? cert.image : ''}
+                              onChange={(e) => updateArrayItem('realCertificates', idx, 'image', e.target.value)}
+                              placeholder="https://... or /images/..."
+                              className="admin-input"
+                            />
                           </div>
                         </div>
                       </div>
@@ -994,37 +1287,44 @@ export const AdminControlContent = ({
         {/* ==================== 3. PROJECTS TAB ==================== */}
         {activeTab === 'projects' && (
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', flexWrap: 'wrap', gap: '10px' }}>
               <h4 style={{ fontSize: '1.25rem', fontWeight: 700 }}>
-                {isAr ? `المشاريع ودراسات الحالة (${formData.projects?.length || 0})` : `Projects & Case Studies (${formData.projects?.length || 0})`}
+                {isAr
+                  ? `المشاريع ودراسات الحالة (${formData.projects?.length || 0})`
+                  : `Projects & Case Studies (${formData.projects?.length || 0})`}
               </h4>
               <button
                 type="button"
-                onClick={() => addArrayItem('projects', {
-                  id: `proj-${Date.now()}`,
-                  slug: `project-${Date.now()}`,
-                  titleEn: 'New Project Title',
-                  titleAr: 'عنوان مشروع جديد',
-                  tagEn: 'Production Platform',
-                  tagAr: 'منصة برمجية',
-                  featured: true,
-                  image: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?q=80&w=1200&auto=format&fit=crop',
-                  tech: ['React', 'Node.js'],
-                  demoUrl: 'https://example.com',
-                  githubUrl: 'https://github.com',
-                  caseStudy: {
-                    overviewEn: 'Project Overview...',
-                    overviewAr: 'وصف المشروع...',
-                    problemEn: 'Problem Statement...',
-                    problemAr: 'مشكلة المشروع...',
-                    solutionEn: 'Solution Engineering...',
-                    solutionAr: 'الحل البرمجي...',
-                    featuresEn: ['Feature 1'],
-                    featuresAr: ['خاصية 1'],
-                    resultsEn: ['Result 1'],
-                    resultsAr: ['نتيجة 1'],
-                  }
-                })}
+                onClick={() =>
+                  addArrayItem('projects', {
+                    id: `proj-${Date.now()}`,
+                    slug: `project-${Date.now()}`,
+                    titleEn: 'New Project Title',
+                    titleAr: 'عنوان مشروع جديد',
+                    tagEn: 'Production Platform',
+                    tagAr: 'منصة برمجية',
+                    featured: true,
+                    image: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?q=80&w=1200&auto=format&fit=crop',
+                    images: [],
+                    tech: ['React.js', 'Node.js'],
+                    demoUrl: '',
+                    githubUrl: '',
+                    caseStudy: {
+                      overviewEn: '',
+                      overviewAr: '',
+                      problemEn: '',
+                      problemAr: '',
+                      solutionEn: '',
+                      solutionAr: '',
+                      challengesEn: '',
+                      challengesAr: '',
+                      featuresEn: [],
+                      featuresAr: [],
+                      resultsEn: [],
+                      resultsAr: [],
+                    },
+                  })
+                }
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -1043,8 +1343,10 @@ export const AdminControlContent = ({
                 <span>{isAr ? 'إضافة مشروع جديد' : 'Add New Project'}</span>
               </button>
             </div>
-            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '24px' }}>
-              {isAr ? 'إدارة مشاريع الويب، الروابط الحية، الكود المصدري، ودراسات الحالة الكاملة باللغتين.' : 'Manage full stack projects, live links, GitHub repositories, cover images, and detailed case studies.'}
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '22px' }}>
+              {isAr
+                ? 'إدارة مشاريع الويب، الروابط الحية، الكود المصدري، الصور، ودراسات الحالة الكاملة.'
+                : 'Manage projects, live URLs, GitHub repositories, screenshot galleries, and full case studies.'}
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
@@ -1055,12 +1357,12 @@ export const AdminControlContent = ({
                     background: 'var(--bg-secondary)',
                     border: '1px solid var(--border-color)',
                     borderRadius: 'var(--radius-md)',
-                    padding: '22px',
+                    padding: '20px',
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                    <h5 style={{ fontSize: '1.1rem', fontWeight: 700 }}>
-                      {isAr ? `المشروع #${idx + 1}: ${proj.titleAr || proj.titleEn}` : `Project #${idx + 1}: ${proj.titleEn || proj.title}`}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', gap: '10px' }}>
+                    <h5 style={{ fontSize: '1.08rem', fontWeight: 700 }}>
+                      {isAr ? `المشروع #${idx + 1}: ${proj.titleAr || proj.titleEn}` : `Project #${idx + 1}: ${proj.titleEn}`}
                     </h5>
                     <button
                       type="button"
@@ -1084,19 +1386,18 @@ export const AdminControlContent = ({
                     </button>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+                  <div className="admin-grid-2">
                     <div>
-                      <label style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Title (English)</label>
+                      <label className="admin-label">Title (English)</label>
                       <input
                         type="text"
-                        value={proj.titleEn || proj.title || ''}
+                        value={proj.titleEn || ''}
                         onChange={(e) => updateArrayItem('projects', idx, 'titleEn', e.target.value)}
                         className="admin-input"
                       />
                     </div>
-
                     <div>
-                      <label style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>العنوان (بالعربية 🇸🇦)</label>
+                      <label className="admin-label">العنوان (بالعربية)</label>
                       <input
                         type="text"
                         value={proj.titleAr || ''}
@@ -1104,19 +1405,17 @@ export const AdminControlContent = ({
                         className="admin-input"
                       />
                     </div>
-
                     <div>
-                      <label style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Tag / Badge (English)</label>
+                      <label className="admin-label">Tag / Badge (English)</label>
                       <input
                         type="text"
-                        value={proj.tagEn || proj.subtitle || ''}
+                        value={proj.tagEn || ''}
                         onChange={(e) => updateArrayItem('projects', idx, 'tagEn', e.target.value)}
                         className="admin-input"
                       />
                     </div>
-
                     <div>
-                      <label style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>الوصف المباشر (بالعربية 🇸🇦)</label>
+                      <label className="admin-label">التصنيف (بالعربية)</label>
                       <input
                         type="text"
                         value={proj.tagAr || ''}
@@ -1124,123 +1423,126 @@ export const AdminControlContent = ({
                         className="admin-input"
                       />
                     </div>
-
                     <div>
-                      <label style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{isAr ? 'رابط المعاينة الحية' : 'Live Demo URL'}</label>
+                      <label className="admin-label">{isAr ? 'رابط المعاينة الحية (Live Website)' : 'Live Demo URL'}</label>
                       <input
                         type="text"
                         value={proj.demoUrl || ''}
                         onChange={(e) => updateArrayItem('projects', idx, 'demoUrl', e.target.value)}
+                        placeholder="https://example.com"
                         className="admin-input"
                       />
                     </div>
-
                     <div>
-                      <label style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{isAr ? 'رابط GitHub' : 'GitHub Repository URL'}</label>
+                      <label className="admin-label">{isAr ? 'رابط GitHub (اتركه فارغاً لإخفاء الزر)' : 'GitHub Repo URL (blank to hide)'}</label>
                       <input
                         type="text"
                         value={proj.githubUrl || ''}
                         onChange={(e) => updateArrayItem('projects', idx, 'githubUrl', e.target.value)}
+                        placeholder="https://github.com/osamamoha32323/repo"
                         className="admin-input"
                       />
                     </div>
-
-                    <div style={{ gridColumn: 'span 2' }}>
-                      <label style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>{isAr ? 'التقنيات المستخدمة (مفصولة بفاصلة)' : 'Tech Stack Badges (Comma separated)'}</label>
+                    <div>
+                      <label className="admin-label">{isAr ? 'معرّف الرابط (URL Slug)' : 'URL Slug'}</label>
+                      <input
+                        type="text"
+                        value={proj.slug || ''}
+                        onChange={(e) => updateArrayItem('projects', idx, 'slug', e.target.value.toLowerCase().replace(/\s+/g, '-'))}
+                        className="admin-input"
+                      />
+                    </div>
+                    <div>
+                      <label className="admin-label">{isAr ? 'التقنيات المستخدمة (مفصولة بفاصلة)' : 'Tech Stack (Comma separated)'}</label>
                       <input
                         type="text"
                         value={Array.isArray(proj.tech) ? proj.tech.join(', ') : proj.tech || ''}
-                        onChange={(e) => updateArrayItem('projects', idx, 'tech', e.target.value.split(',').map((s) => s.trim()))}
+                        onChange={(e) =>
+                          updateArrayItem('projects', idx, 'tech', e.target.value.split(',').map((s) => s.trimStart()))
+                        }
+                        onBlur={(e) =>
+                          updateArrayItem('projects', idx, 'tech', e.target.value.split(',').map((s) => s.trim()).filter(Boolean))
+                        }
                         className="admin-input"
                       />
                     </div>
 
-                    {/* Project Cover & Multi-Image Gallery Manager */}
-                    <div style={{ gridColumn: 'span 2', marginTop: '6px' }}>
-                      <label style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--text-primary)', display: 'block', marginBottom: '10px' }}>
-                        <ImageIcon size={16} style={{ display: 'inline', marginLeft: '6px', verticalAlign: 'middle', color: 'var(--accent-cyan)' }} />
-                        {isAr ? '🖼️ معرض صور وسكرين شوتس المشروع (Multiple Project Images Gallery)' : '🖼️ Project Screenshots & Gallery Images'}
+                    {/* Multi-Image Gallery */}
+                    <div className="admin-span-2" style={{ marginTop: '6px' }}>
+                      <label className="admin-label">
+                        {isAr ? 'معرض صور المشروع (Project Screenshots Gallery)' : 'Project Screenshots & Gallery Images'}
                       </label>
-
-                      <div style={{
-                        background: 'var(--bg-glass)',
-                        border: '1px solid var(--border-color)',
-                        borderRadius: 'var(--radius-md)',
-                        padding: '18px',
-                      }}>
-                        {/* Gallery Thumbnails List */}
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginBottom: '16px' }}>
-                          {/* Main Cover Image Badge */}
+                      <div
+                        style={{
+                          background: 'var(--bg-glass)',
+                          border: '1px solid var(--border-color)',
+                          borderRadius: 'var(--radius-md)',
+                          padding: '16px',
+                        }}
+                      >
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', marginBottom: '14px' }}>
                           {proj.image && (
                             <div style={{ position: 'relative', width: '130px', borderRadius: '6px', overflow: 'hidden', border: '2px solid var(--accent-cyan)' }}>
                               <img src={proj.image} alt="Cover" style={{ width: '100%', height: '80px', objectFit: 'cover', display: 'block' }} />
                               <span style={{ position: 'absolute', top: '4px', right: '4px', background: 'var(--accent-cyan)', color: '#000', fontSize: '0.68rem', fontWeight: 800, padding: '2px 6px', borderRadius: '4px' }}>
-                                {isAr ? 'الغلاف الرئيسي' : 'Cover'}
+                                {isAr ? 'الغلاف' : 'Cover'}
                               </span>
                             </div>
                           )}
 
-                          {/* Extra Gallery Images */}
-                          {Array.isArray(proj.images) && proj.images.map((imgUrl, gIdx) => {
-                            if (imgUrl === proj.image) return null; // Avoid duplicate display of cover
-                            return (
-                              <div key={gIdx} style={{ position: 'relative', width: '130px', borderRadius: '6px', overflow: 'hidden', border: '1px solid var(--border-color)', background: '#000' }}>
-                                <img src={imgUrl} alt={`Gallery ${gIdx + 1}`} style={{ width: '100%', height: '80px', objectFit: 'cover', display: 'block' }} />
-                                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px', background: 'rgba(0,0,0,0.8)' }}>
-                                  <button
-                                    type="button"
-                                    onClick={() => updateArrayItem('projects', idx, 'image', imgUrl)}
-                                    style={{ background: 'none', border: 'none', color: 'var(--accent-cyan)', fontSize: '0.68rem', fontWeight: 700, cursor: 'pointer' }}
-                                  >
-                                    {isAr ? 'جعله غلاف' : 'Make Cover'}
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      const newImgs = proj.images.filter((_, i) => i !== gIdx);
-                                      updateArrayItem('projects', idx, 'images', newImgs);
-                                    }}
-                                    style={{ background: 'none', border: 'none', color: '#ef4444', fontSize: '0.68rem', fontWeight: 700, cursor: 'pointer' }}
-                                  >
-                                    {isAr ? 'حذف' : 'Remove'}
-                                  </button>
+                          {Array.isArray(proj.images) &&
+                            proj.images.map((imgUrl, gIdx) => {
+                              if (imgUrl === proj.image) return null;
+                              return (
+                                <div key={gIdx} style={{ position: 'relative', width: '130px', borderRadius: '6px', overflow: 'hidden', border: '1px solid var(--border-color)', background: '#000' }}>
+                                  <img src={imgUrl} alt={`Gallery ${gIdx + 1}`} style={{ width: '100%', height: '80px', objectFit: 'cover', display: 'block' }} />
+                                  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '4px', background: 'rgba(0,0,0,0.8)' }}>
+                                    <button
+                                      type="button"
+                                      onClick={() => updateArrayItem('projects', idx, 'image', imgUrl)}
+                                      style={{ background: 'none', border: 'none', color: 'var(--accent-cyan)', fontSize: '0.68rem', fontWeight: 700, cursor: 'pointer' }}
+                                    >
+                                      {isAr ? 'جعله غلاف' : 'Make Cover'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const newImgs = proj.images.filter((_, i) => i !== gIdx);
+                                        updateArrayItem('projects', idx, 'images', newImgs);
+                                      }}
+                                      style={{ background: 'none', border: 'none', color: '#ef4444', fontSize: '0.68rem', fontWeight: 700, cursor: 'pointer' }}
+                                    >
+                                      {isAr ? 'حذف' : 'Remove'}
+                                    </button>
+                                  </div>
                                 </div>
-                              </div>
-                            );
-                          })}
+                              );
+                            })}
                         </div>
 
-                        {/* Upload & Add Gallery Image Bar */}
-                        <div style={{ display: 'flex', gap: '14px', alignItems: 'center', flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
                           <input
                             type="file"
                             accept="image/*"
                             id={`proj-gallery-img-${idx}`}
                             style={{ display: 'none' }}
                             onChange={async (e) => {
-                              const file = e.target.files[0];
+                              const file = e.target.files?.[0];
                               if (!file) return;
-
                               const fileName = `projects/${proj.id || idx}-${Date.now()}.${file.name.split('.').pop()}`;
                               const { error: uploadError } = await supabase.storage
                                 .from('portfolio-images')
                                 .upload(fileName, file, { upsert: true });
-
                               if (uploadError) {
                                 alert(`فشل الرفع: ${uploadError.message}`);
                                 return;
                               }
-
-                              const { data: urlData } = supabase.storage
-                                .from('portfolio-images')
-                                .getPublicUrl(fileName);
-
+                              const { data: urlData } = supabase.storage.from('portfolio-images').getPublicUrl(fileName);
                               const publicUrl = urlData.publicUrl;
-                              const currentGallery = Array.isArray(proj.images) ? [...proj.images] : (proj.image ? [proj.image] : []);
+                              const currentGallery = Array.isArray(proj.images) ? [...proj.images] : proj.image ? [proj.image] : [];
                               if (!currentGallery.includes(publicUrl)) currentGallery.push(publicUrl);
-
                               updateArrayItem('projects', idx, 'images', currentGallery);
-                              if (!proj.image) updateArrayItem('projects', idx, 'image', publicUrl);
+                              updateArrayItem('projects', idx, 'image', publicUrl);
                             }}
                           />
                           <label
@@ -1249,7 +1551,7 @@ export const AdminControlContent = ({
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: '8px',
-                              padding: '8px 16px',
+                              padding: '8px 14px',
                               borderRadius: 'var(--radius-sm)',
                               background: 'rgba(56,189,248,0.15)',
                               border: '1px solid var(--accent-cyan)',
@@ -1260,13 +1562,13 @@ export const AdminControlContent = ({
                             }}
                           >
                             <ImageIcon size={15} />
-                            <span>{isAr ? '➕ رفع صورة جديدة للمشروع (Supabase Storage)' : '➕ Upload New Project Image'}</span>
+                            <span>{isAr ? 'رفع صورة جديدة للمشروع' : 'Upload Project Image'}</span>
                           </label>
 
-                          <div style={{ flex: 1, display: 'flex', gap: '8px' }}>
+                          <div style={{ flex: 1, display: 'flex', gap: '8px', minWidth: '220px' }}>
                             <input
                               type="text"
-                              placeholder={isAr ? 'أو الصق رابط صورة مباشرة واضغط إضافة' : 'Or paste direct image URL...'}
+                              placeholder={isAr ? 'أو الصق رابط صورة مباشرة...' : 'Or paste direct image URL...'}
                               className="admin-input"
                               id={`direct-url-${idx}`}
                             />
@@ -1276,7 +1578,7 @@ export const AdminControlContent = ({
                                 const inputEl = document.getElementById(`direct-url-${idx}`);
                                 if (!inputEl || !inputEl.value.trim()) return;
                                 const url = inputEl.value.trim();
-                                const currentGallery = Array.isArray(proj.images) ? [...proj.images] : (proj.image ? [proj.image] : []);
+                                const currentGallery = Array.isArray(proj.images) ? [...proj.images] : proj.image ? [proj.image] : [];
                                 if (!currentGallery.includes(url)) currentGallery.push(url);
                                 updateArrayItem('projects', idx, 'images', currentGallery);
                                 if (!proj.image) updateArrayItem('projects', idx, 'image', url);
@@ -1291,309 +1593,116 @@ export const AdminControlContent = ({
                                 cursor: 'pointer',
                                 fontSize: '0.8rem',
                                 fontWeight: 700,
+                                whiteSpace: 'nowrap',
                               }}
                             >
-                              {isAr ? 'إضافة المعرض' : 'Add to Gallery'}
+                              {isAr ? 'إضافة للمعرض' : 'Add'}
                             </button>
                           </div>
                         </div>
                       </div>
                     </div>
 
-                    {/* Comprehensive Full Case Study Editor */}
-                    <div style={{ gridColumn: 'span 2', marginTop: '16px', paddingTop: '18px', borderTop: '1px dashed var(--border-color)' }}>
-                      <h6 style={{ fontSize: '1rem', fontWeight: 800, marginBottom: '14px', color: 'var(--accent-cyan)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span>📝</span>
-                        <span>{isAr ? 'محتوى وبينات دراسة الحالة الشاملة صفحة (/project/)' : 'Full Case Study Page Content (/project/)'}</span>
+                    {/* Full Case Study Editor */}
+                    <div className="admin-span-2" style={{ marginTop: '14px', paddingTop: '16px', borderTop: '1px dashed var(--border-color)' }}>
+                      <h6 style={{ fontSize: '0.98rem', fontWeight: 800, marginBottom: '14px', color: 'var(--accent-cyan)' }}>
+                        {isAr ? 'محتوى وبيانات دراسة الحالة (/project/)' : 'Full Case Study Page Content (/project/)'}
                       </h6>
 
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
-                        {/* Overview */}
-                        <div>
-                          <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)' }}>1. Overview (English)</label>
-                          <textarea
-                            rows={2}
-                            value={proj.caseStudy?.overviewEn || ''}
-                            onChange={(e) => {
-                              const newCase = { ...(proj.caseStudy || {}), overviewEn: e.target.value };
-                              updateArrayItem('projects', idx, 'caseStudy', newCase);
-                            }}
-                            className="admin-input"
-                          />
-                        </div>
-                        <div>
-                          <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)' }}>1. نظرة عامة (بالعربية 🇸🇦)</label>
-                          <textarea
-                            rows={2}
-                            value={proj.caseStudy?.overviewAr || ''}
-                            onChange={(e) => {
-                              const newCase = { ...(proj.caseStudy || {}), overviewAr: e.target.value };
-                              updateArrayItem('projects', idx, 'caseStudy', newCase);
-                            }}
-                            className="admin-input"
-                          />
-                        </div>
+                      <div className="admin-grid-2">
+                        {[
+                          ['overviewEn', '1. Overview (English)', 'overviewAr', '1. نظرة عامة (بالعربية)'],
+                          ['problemEn', '2. Problem Statement (English)', 'problemAr', '2. المشكلة والهدف (بالعربية)'],
+                          ['solutionEn', '3. Engineered Solution (English)', 'solutionAr', '3. الحل الهندسي (بالعربية)'],
+                          ['roleEn', '4. My Role (English)', 'roleAr', '4. دوري في المشروع (بالعربية)'],
+                          ['architectureEn', '5. Architecture (English)', 'architectureAr', '5. المعمارية والهيكلة (بالعربية)'],
+                          ['databaseDesignEn', '6. Database Design (English)', 'databaseDesignAr', '6. تصميم قاعدة البيانات (بالعربية)'],
+                          ['apiStructureEn', '7. API Structure (English)', 'apiStructureAr', '7. هيكلية الـ APIs (بالعربية)'],
+                          ['performanceEn', '8. Performance (English)', 'performanceAr', '8. تحسين الأداء (بالعربية)'],
+                          ['securityEn', '9. Security (English)', 'securityAr', '9. الأمان والحماية (بالعربية)'],
+                          ['challengesEn', '10. Challenges (English)', 'challengesAr', '10. التحديات (بالعربية)'],
+                          ['lessonsLearnedEn', '11. Lessons Learned (English)', 'lessonsLearnedAr', '11. الدروس المستفادة (بالعربية)'],
+                        ].map(([enKey, enLabel, arKey, arLabel]) => (
+                          <React.Fragment key={enKey}>
+                            <div>
+                              <label className="admin-label">{enLabel}</label>
+                              <textarea
+                                rows={2}
+                                value={proj.caseStudy?.[enKey] || ''}
+                                onChange={(e) =>
+                                  updateArrayItem('projects', idx, 'caseStudy', { ...(proj.caseStudy || {}), [enKey]: e.target.value })
+                                }
+                                className="admin-input"
+                              />
+                            </div>
+                            <div>
+                              <label className="admin-label">{arLabel}</label>
+                              <textarea
+                                rows={2}
+                                value={proj.caseStudy?.[arKey] || ''}
+                                onChange={(e) =>
+                                  updateArrayItem('projects', idx, 'caseStudy', { ...(proj.caseStudy || {}), [arKey]: e.target.value })
+                                }
+                                className="admin-input"
+                              />
+                            </div>
+                          </React.Fragment>
+                        ))}
 
-                        {/* Problem */}
+                        {/* Features & Results */}
                         <div>
-                          <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)' }}>2. Problem Statement (English)</label>
+                          <label className="admin-label">Key Features (English — one per line)</label>
                           <textarea
-                            rows={2}
-                            value={proj.caseStudy?.problemEn || ''}
-                            onChange={(e) => {
-                              const newCase = { ...(proj.caseStudy || {}), problemEn: e.target.value };
-                              updateArrayItem('projects', idx, 'caseStudy', newCase);
-                            }}
+                            rows={3}
+                            value={Array.isArray(proj.caseStudy?.featuresEn) ? proj.caseStudy.featuresEn.join('\n') : ''}
+                            onChange={(e) =>
+                              updateArrayItem('projects', idx, 'caseStudy', {
+                                ...(proj.caseStudy || {}),
+                                featuresEn: e.target.value.split('\n'),
+                              })
+                            }
                             className="admin-input"
                           />
                         </div>
                         <div>
-                          <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)' }}>2. المشكلة والهدف (بالعربية 🇸🇦)</label>
+                          <label className="admin-label">المميزات الرئيسية (بالعربية — سطر لكل ميزة)</label>
                           <textarea
-                            rows={2}
-                            value={proj.caseStudy?.problemAr || ''}
-                            onChange={(e) => {
-                              const newCase = { ...(proj.caseStudy || {}), problemAr: e.target.value };
-                              updateArrayItem('projects', idx, 'caseStudy', newCase);
-                            }}
-                            className="admin-input"
-                          />
-                        </div>
-
-                        {/* My Role */}
-                        <div>
-                          <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)' }}>3. My Role (English)</label>
-                          <textarea
-                            rows={2}
-                            value={proj.caseStudy?.roleEn || ''}
-                            onChange={(e) => {
-                              const newCase = { ...(proj.caseStudy || {}), roleEn: e.target.value };
-                              updateArrayItem('projects', idx, 'caseStudy', newCase);
-                            }}
+                            rows={3}
+                            value={Array.isArray(proj.caseStudy?.featuresAr) ? proj.caseStudy.featuresAr.join('\n') : ''}
+                            onChange={(e) =>
+                              updateArrayItem('projects', idx, 'caseStudy', {
+                                ...(proj.caseStudy || {}),
+                                featuresAr: e.target.value.split('\n'),
+                              })
+                            }
                             className="admin-input"
                           />
                         </div>
                         <div>
-                          <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)' }}>3. دوري في المشروع (بالعربية 🇸🇦)</label>
+                          <label className="admin-label">Measurable Results (English — one per line)</label>
                           <textarea
-                            rows={2}
-                            value={proj.caseStudy?.roleAr || ''}
-                            onChange={(e) => {
-                              const newCase = { ...(proj.caseStudy || {}), roleAr: e.target.value };
-                              updateArrayItem('projects', idx, 'caseStudy', newCase);
-                            }}
-                            className="admin-input"
-                          />
-                        </div>
-
-                        {/* Architecture */}
-                        <div>
-                          <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)' }}>4. Architecture & Frameworks (English)</label>
-                          <textarea
-                            rows={2}
-                            value={proj.caseStudy?.architectureEn || ''}
-                            onChange={(e) => {
-                              const newCase = { ...(proj.caseStudy || {}), architectureEn: e.target.value };
-                              updateArrayItem('projects', idx, 'caseStudy', newCase);
-                            }}
+                            rows={3}
+                            value={Array.isArray(proj.caseStudy?.resultsEn) ? proj.caseStudy.resultsEn.join('\n') : ''}
+                            onChange={(e) =>
+                              updateArrayItem('projects', idx, 'caseStudy', {
+                                ...(proj.caseStudy || {}),
+                                resultsEn: e.target.value.split('\n'),
+                              })
+                            }
                             className="admin-input"
                           />
                         </div>
                         <div>
-                          <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)' }}>4. معمارية وهيكلة النظام (بالعربية 🇸🇦)</label>
+                          <label className="admin-label">النتائج والمكاسب (بالعربية — سطر لكل نتيجة)</label>
                           <textarea
-                            rows={2}
-                            value={proj.caseStudy?.architectureAr || ''}
-                            onChange={(e) => {
-                              const newCase = { ...(proj.caseStudy || {}), architectureAr: e.target.value };
-                              updateArrayItem('projects', idx, 'caseStudy', newCase);
-                            }}
-                            className="admin-input"
-                          />
-                        </div>
-
-                        {/* Database Design */}
-                        <div>
-                          <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)' }}>5. Database Design (English)</label>
-                          <textarea
-                            rows={2}
-                            value={proj.caseStudy?.databaseDesignEn || ''}
-                            onChange={(e) => {
-                              const newCase = { ...(proj.caseStudy || {}), databaseDesignEn: e.target.value };
-                              updateArrayItem('projects', idx, 'caseStudy', newCase);
-                            }}
-                            className="admin-input"
-                          />
-                        </div>
-                        <div>
-                          <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)' }}>5. تصميم قاعدة البيانات (بالعربية 🇸🇦)</label>
-                          <textarea
-                            rows={2}
-                            value={proj.caseStudy?.databaseDesignAr || ''}
-                            onChange={(e) => {
-                              const newCase = { ...(proj.caseStudy || {}), databaseDesignAr: e.target.value };
-                              updateArrayItem('projects', idx, 'caseStudy', newCase);
-                            }}
-                            className="admin-input"
-                          />
-                        </div>
-
-                        {/* API Structure */}
-                        <div>
-                          <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)' }}>6. API Structure & Auth (English)</label>
-                          <textarea
-                            rows={2}
-                            value={proj.caseStudy?.apiStructureEn || ''}
-                            onChange={(e) => {
-                              const newCase = { ...(proj.caseStudy || {}), apiStructureEn: e.target.value };
-                              updateArrayItem('projects', idx, 'caseStudy', newCase);
-                            }}
-                            className="admin-input"
-                          />
-                        </div>
-                        <div>
-                          <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)' }}>6. هيكلية الـ APIs والمصادقة (بالعربية 🇸🇦)</label>
-                          <textarea
-                            rows={2}
-                            value={proj.caseStudy?.apiStructureAr || ''}
-                            onChange={(e) => {
-                              const newCase = { ...(proj.caseStudy || {}), apiStructureAr: e.target.value };
-                              updateArrayItem('projects', idx, 'caseStudy', newCase);
-                            }}
-                            className="admin-input"
-                          />
-                        </div>
-
-                        {/* Performance */}
-                        <div>
-                          <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)' }}>7. Performance Optimization (English)</label>
-                          <textarea
-                            rows={2}
-                            value={proj.caseStudy?.performanceEn || ''}
-                            onChange={(e) => {
-                              const newCase = { ...(proj.caseStudy || {}), performanceEn: e.target.value };
-                              updateArrayItem('projects', idx, 'caseStudy', newCase);
-                            }}
-                            className="admin-input"
-                          />
-                        </div>
-                        <div>
-                          <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)' }}>7. تحسين الأداء والسرعة (بالعربية 🇸🇦)</label>
-                          <textarea
-                            rows={2}
-                            value={proj.caseStudy?.performanceAr || ''}
-                            onChange={(e) => {
-                              const newCase = { ...(proj.caseStudy || {}), performanceAr: e.target.value };
-                              updateArrayItem('projects', idx, 'caseStudy', newCase);
-                            }}
-                            className="admin-input"
-                          />
-                        </div>
-
-                        {/* Security */}
-                        <div>
-                          <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)' }}>8. Security & OWASP Compliance (English)</label>
-                          <textarea
-                            rows={2}
-                            value={proj.caseStudy?.securityEn || ''}
-                            onChange={(e) => {
-                              const newCase = { ...(proj.caseStudy || {}), securityEn: e.target.value };
-                              updateArrayItem('projects', idx, 'caseStudy', newCase);
-                            }}
-                            className="admin-input"
-                          />
-                        </div>
-                        <div>
-                          <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)' }}>8. الأمان والحماية ومعايير OWASP (بالعربية 🇸🇦)</label>
-                          <textarea
-                            rows={2}
-                            value={proj.caseStudy?.securityAr || ''}
-                            onChange={(e) => {
-                              const newCase = { ...(proj.caseStudy || {}), securityAr: e.target.value };
-                              updateArrayItem('projects', idx, 'caseStudy', newCase);
-                            }}
-                            className="admin-input"
-                          />
-                        </div>
-
-                        {/* Lessons Learned */}
-                        <div>
-                          <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)' }}>9. Lessons Learned (English)</label>
-                          <textarea
-                            rows={2}
-                            value={proj.caseStudy?.lessonsLearnedEn || ''}
-                            onChange={(e) => {
-                              const newCase = { ...(proj.caseStudy || {}), lessonsLearnedEn: e.target.value };
-                              updateArrayItem('projects', idx, 'caseStudy', newCase);
-                            }}
-                            className="admin-input"
-                          />
-                        </div>
-                        <div>
-                          <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)' }}>9. الدروس المستفادة والأثر (بالعربية 🇸🇦)</label>
-                          <textarea
-                            rows={2}
-                            value={proj.caseStudy?.lessonsLearnedAr || ''}
-                            onChange={(e) => {
-                              const newCase = { ...(proj.caseStudy || {}), lessonsLearnedAr: e.target.value };
-                              updateArrayItem('projects', idx, 'caseStudy', newCase);
-                            }}
-                            className="admin-input"
-                          />
-                        </div>
-
-                        {/* Features List */}
-                        <div>
-                          <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)' }}>Key Features (English - Comma separated)</label>
-                          <textarea
-                            rows={2}
-                            value={Array.isArray(proj.caseStudy?.featuresEn) ? proj.caseStudy.featuresEn.join(', ') : proj.caseStudy?.featuresEn || ''}
-                            onChange={(e) => {
-                              const list = e.target.value.split(',').map((s) => s.trim()).filter(Boolean);
-                              const newCase = { ...(proj.caseStudy || {}), featuresEn: list };
-                              updateArrayItem('projects', idx, 'caseStudy', newCase);
-                            }}
-                            className="admin-input"
-                          />
-                        </div>
-                        <div>
-                          <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)' }}>المميزات الرئيسية للنظام (بالعربية - مفصولة بفاصلة)</label>
-                          <textarea
-                            rows={2}
-                            value={Array.isArray(proj.caseStudy?.featuresAr) ? proj.caseStudy.featuresAr.join(', ') : proj.caseStudy?.featuresAr || ''}
-                            onChange={(e) => {
-                              const list = e.target.value.split(',').map((s) => s.trim()).filter(Boolean);
-                              const newCase = { ...(proj.caseStudy || {}), featuresAr: list };
-                              updateArrayItem('projects', idx, 'caseStudy', newCase);
-                            }}
-                            className="admin-input"
-                          />
-                        </div>
-
-                        {/* Results List */}
-                        <div>
-                          <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)' }}>Measurable Results (English - Comma separated)</label>
-                          <textarea
-                            rows={2}
-                            value={Array.isArray(proj.caseStudy?.resultsEn) ? proj.caseStudy.resultsEn.join(', ') : proj.caseStudy?.resultsEn || ''}
-                            onChange={(e) => {
-                              const list = e.target.value.split(',').map((s) => s.trim()).filter(Boolean);
-                              const newCase = { ...(proj.caseStudy || {}), resultsEn: list };
-                              updateArrayItem('projects', idx, 'caseStudy', newCase);
-                            }}
-                            className="admin-input"
-                          />
-                        </div>
-                        <div>
-                          <label style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-secondary)' }}>النتائج والمكاسب المتحققة (بالعربية - مفصولة بفاصلة)</label>
-                          <textarea
-                            rows={2}
-                            value={Array.isArray(proj.caseStudy?.resultsAr) ? proj.caseStudy.resultsAr.join(', ') : proj.caseStudy?.resultsAr || ''}
-                            onChange={(e) => {
-                              const list = e.target.value.split(',').map((s) => s.trim()).filter(Boolean);
-                              const newCase = { ...(proj.caseStudy || {}), resultsAr: list };
-                              updateArrayItem('projects', idx, 'caseStudy', newCase);
-                            }}
+                            rows={3}
+                            value={Array.isArray(proj.caseStudy?.resultsAr) ? proj.caseStudy.resultsAr.join('\n') : ''}
+                            onChange={(e) =>
+                              updateArrayItem('projects', idx, 'caseStudy', {
+                                ...(proj.caseStudy || {}),
+                                resultsAr: e.target.value.split('\n'),
+                              })
+                            }
                             className="admin-input"
                           />
                         </div>
@@ -1606,24 +1715,26 @@ export const AdminControlContent = ({
           </div>
         )}
 
-
-
-        {/* ==================== 5. PROCESS TAB ==================== */}
+        {/* ==================== 4. PROCESS TAB ==================== */}
         {activeTab === 'process' && (
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', flexWrap: 'wrap', gap: '10px' }}>
               <h4 style={{ fontSize: '1.25rem', fontWeight: 700 }}>
-                {isAr ? `منهجية سير العمل (${formData.processSteps?.length || 0} خطوات)` : `Process Workflow Steps (${formData.processSteps?.length || 0})`}
+                {isAr
+                  ? `منهجية سير العمل (${formData.processSteps?.length || 0} خطوات)`
+                  : `Process Workflow Steps (${formData.processSteps?.length || 0})`}
               </h4>
               <button
                 type="button"
-                onClick={() => addArrayItem('processSteps', {
-                  id: `step-${Date.now()}`,
-                  titleEn: `${(formData.processSteps?.length || 0) + 1}. New Step Title`,
-                  titleAr: `${(formData.processSteps?.length || 0) + 1}. عنوان خطوة جديدة`,
-                  descEn: 'Step description and workflow details...',
-                  descAr: 'وصف وتفاصيل خطوة العمل المتبعة...',
-                })}
+                onClick={() =>
+                  addArrayItem('processSteps', {
+                    id: `step-${Date.now()}`,
+                    titleEn: `${(formData.processSteps?.length || 0) + 1}. New Step Title`,
+                    titleAr: `${(formData.processSteps?.length || 0) + 1}. عنوان خطوة جديدة`,
+                    descEn: 'Step description and workflow details...',
+                    descAr: 'وصف وتفاصيل خطوة العمل المتبعة...',
+                  })
+                }
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -1642,70 +1753,26 @@ export const AdminControlContent = ({
                 <span>{isAr ? 'إضافة خطوة جديدة' : 'Add New Step'}</span>
               </button>
             </div>
-            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '24px' }}>
-              {isAr ? 'إدارة خطوات منهجية العمل، عناوين الخطوات، وشرح التفاصيل باللغتين العربية والإنجليزية.' : 'Manage methodology workflow steps, titles, and descriptions in both Arabic and English.'}
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '22px' }}>
+              {isAr
+                ? 'إدارة خطوات منهجية العمل، عناوين الخطوات، وشرح التفاصيل باللغتين.'
+                : 'Manage workflow steps, titles, and descriptions in English and Arabic.'}
             </p>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-              {((formData.processSteps && formData.processSteps.length > 0)
-                ? formData.processSteps
-                : [
-                    {
-                      id: 'step-1',
-                      titleEn: '1. Requirements & Data Analysis',
-                      titleAr: '1. متطلبات المشروع وتحليل البيانات',
-                      descEn: 'Gathering functional requirements, architecture planning, data modeling & specs.',
-                      descAr: 'جمع المتطلبات الوظيفية، تخطيط المعمارية، ونمذجة البيانات والمواصفات.',
-                    },
-                    {
-                      id: 'step-2',
-                      titleEn: '2. Architecture & Database Design',
-                      titleAr: '2. التخطيط والمعمارية وقواعد البيانات',
-                      descEn: 'Designing database schemas, Prisma models, API routes & security policies.',
-                      descAr: 'تصميم مخططات قواعد البيانات، نماذج Prisma، ومسارات الـ APIs وسياسات الأمان.',
-                    },
-                    {
-                      id: 'step-3',
-                      titleEn: '3. Development & Full-Stack Coding',
-                      titleAr: '3. التطوير والبرمجة الكاملة',
-                      descEn: 'Building scalable React UI components, Express/Node.js backend & state handlers.',
-                      descAr: 'بناء واجهات React قابلة للتوسع، خادم Express/Node.js ومعالجات الحالة.',
-                    },
-                    {
-                      id: 'step-4',
-                      titleEn: '4. Testing & Cybersecurity Audit',
-                      titleAr: '4. الاختبار وفحص الأمان السيبراني',
-                      descEn: 'Conducting security reviews, OWASP Top 10 hardening, JWT auth & unit testing.',
-                      descAr: 'إجراء فحص أمني حاسم، حماية OWASP Top 10، وتأمين JWT واختبارات الوحدة.',
-                    },
-                    {
-                      id: 'step-5',
-                      titleEn: '5. Deployment & Cloud CI/CD',
-                      titleAr: '5. النشر والرفع والربط المباشر',
-                      descEn: 'Deploying to Vercel/Render, configuring Supabase PostgreSQL & SSL certificates.',
-                      descAr: 'النشر على منصات السحاب، تهيئة Supabase PostgreSQL وتأمين شهادات SSL.',
-                    },
-                    {
-                      id: 'step-6',
-                      titleEn: '6. Support & Maintenance',
-                      titleAr: '6. الدعم الفني والتطوير المستمر',
-                      descEn: '24/7 technical support, speed optimization, backups & continuous features.',
-                      descAr: 'دعم فني مستمر، تحسين سرعة الأداء، النسخ الاحتياطي وإضافة الخصائص.',
-                    },
-                  ]
-              ).map((stepItem, idx) => (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+              {(formData.processSteps || []).map((stepItem, idx) => (
                 <div
                   key={stepItem.id || idx}
                   style={{
                     background: 'var(--bg-secondary)',
                     border: '1px solid var(--border-color)',
                     borderRadius: 'var(--radius-md)',
-                    padding: '22px',
+                    padding: '20px',
                   }}
                 >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                    <h5 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--accent-cyan)' }}>
-                      {isAr ? `الخطوة #${idx + 1}: ${stepItem.titleAr || stepItem.titleEn}` : `Step #${idx + 1}: ${stepItem.titleEn || stepItem.titleAr}`}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '14px' }}>
+                    <h5 style={{ fontSize: '1.02rem', fontWeight: 700, color: 'var(--accent-cyan)' }}>
+                      {isAr ? `الخطوة #${idx + 1}: ${stepItem.titleAr || stepItem.titleEn}` : `Step #${idx + 1}: ${stepItem.titleEn}`}
                     </h5>
                     <button
                       type="button"
@@ -1729,9 +1796,9 @@ export const AdminControlContent = ({
                     </button>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+                  <div className="admin-grid-2">
                     <div>
-                      <label style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Title (English)</label>
+                      <label className="admin-label">Title (English)</label>
                       <input
                         type="text"
                         value={stepItem.titleEn || ''}
@@ -1739,9 +1806,8 @@ export const AdminControlContent = ({
                         className="admin-input"
                       />
                     </div>
-
                     <div>
-                      <label style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>عنوان الخطوة (بالعربية 🇸🇦)</label>
+                      <label className="admin-label">عنوان الخطوة (بالعربية)</label>
                       <input
                         type="text"
                         value={stepItem.titleAr || ''}
@@ -1749,9 +1815,8 @@ export const AdminControlContent = ({
                         className="admin-input"
                       />
                     </div>
-
                     <div>
-                      <label style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Description (English)</label>
+                      <label className="admin-label">Description (English)</label>
                       <textarea
                         rows={3}
                         value={stepItem.descEn || ''}
@@ -1759,9 +1824,8 @@ export const AdminControlContent = ({
                         className="admin-input"
                       />
                     </div>
-
                     <div>
-                      <label style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>تفاصيل الخطوة (بالعربية 🇸🇦)</label>
+                      <label className="admin-label">تفاصيل الخطوة (بالعربية)</label>
                       <textarea
                         rows={3}
                         value={stepItem.descAr || ''}
@@ -1776,23 +1840,71 @@ export const AdminControlContent = ({
           </div>
         )}
 
-        {/* ==================== 6. EXPERIENCE TAB ==================== */}
+        {/* ==================== 5. EXPERIENCE & EDUCATION TAB ==================== */}
         {activeTab === 'experience' && (
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+            {/* Education (CV Header & Resume Modal) */}
+            <div
+              style={{
+                background: 'var(--bg-secondary)',
+                border: '1px solid var(--border-color)',
+                borderRadius: 'var(--radius-md)',
+                padding: '18px',
+                marginBottom: '26px',
+              }}
+            >
+              <h5 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '12px', color: 'var(--accent-cyan)' }}>
+                {isAr ? 'بيانات التعليم الجامعي (تظهر في السيرة الذاتية)' : 'Education Details (Shown in Resume Modal)'}
+              </h5>
+              <div className="admin-grid-2">
+                <div>
+                  <label className="admin-label">{isAr ? 'الجامعة' : 'University'}</label>
+                  <input
+                    type="text"
+                    value={formData.education?.university || ''}
+                    onChange={(e) => updateNestedState('education.university', e.target.value)}
+                    className="admin-input"
+                  />
+                </div>
+                <div>
+                  <label className="admin-label">{isAr ? 'التخرج المتوقع' : 'Expected Graduation'}</label>
+                  <input
+                    type="text"
+                    value={formData.education?.expectedGraduation || ''}
+                    onChange={(e) => updateNestedState('education.expectedGraduation', e.target.value)}
+                    className="admin-input"
+                  />
+                </div>
+                <div className="admin-span-2">
+                  <label className="admin-label">{isAr ? 'الدرجة العلمية' : 'Degree'}</label>
+                  <input
+                    type="text"
+                    value={formData.education?.degree || ''}
+                    onChange={(e) => updateNestedState('education.degree', e.target.value)}
+                    className="admin-input"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', flexWrap: 'wrap', gap: '10px' }}>
               <h4 style={{ fontSize: '1.25rem', fontWeight: 700 }}>
-                {isAr ? `الخبرات والمسيرة الأكاديمية (${formData.experienceMilestones?.length || 0})` : `Experience Milestones & Education (${formData.experienceMilestones?.length || 0})`}
+                {isAr
+                  ? `الخبرات والمسيرة المهنية (${formData.experienceMilestones?.length || 0})`
+                  : `Experience Milestones (${formData.experienceMilestones?.length || 0})`}
               </h4>
               <button
                 type="button"
-                onClick={() => addArrayItem('experienceMilestones', {
-                  step: `0${(formData.experienceMilestones?.length || 0) + 1}`,
-                  titleEn: 'New Milestone Title',
-                  titleAr: 'مرحلة جديدة',
-                  period: '2026',
-                  descEn: 'Milestone description...',
-                  descAr: 'وصف المرحلة...',
-                })}
+                onClick={() =>
+                  addArrayItem('experienceMilestones', {
+                    step: String((formData.experienceMilestones?.length || 0) + 1).padStart(2, '0'),
+                    titleEn: 'New Milestone Title',
+                    titleAr: 'مرحلة جديدة',
+                    period: '2026',
+                    descEn: 'Milestone description...',
+                    descAr: 'وصف المرحلة...',
+                  })
+                }
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
@@ -1808,11 +1920,13 @@ export const AdminControlContent = ({
                 }}
               >
                 <Plus size={16} />
-                <span>{isAr ? 'إضافة مرحلة خيرة' : 'Add Milestone'}</span>
+                <span>{isAr ? 'إضافة مرحلة خبرة' : 'Add Milestone'}</span>
               </button>
             </div>
-            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '24px' }}>
-              {isAr ? 'تعديل المسار المهني والأكاديمي في AASTMT وجامعة السويدي SUT ومشروعي Ryan Trading و Codexa.' : 'Manage engineering history, academic journey at SUT & AASTMT, company projects, and career milestones.'}
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '20px' }}>
+              {isAr
+                ? 'تعديل المسار المهني والأكاديمي والمشاريع الرئيسية.'
+                : 'Manage engineering journey, university milestones, and major launches.'}
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -1846,9 +1960,9 @@ export const AdminControlContent = ({
                     </button>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                  <div className="admin-grid-2">
                     <div>
-                      <label style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Title (English)</label>
+                      <label className="admin-label">Title (English)</label>
                       <input
                         type="text"
                         value={ms.titleEn || ''}
@@ -1856,9 +1970,8 @@ export const AdminControlContent = ({
                         className="admin-input"
                       />
                     </div>
-
                     <div>
-                      <label style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>عنوان المرحلة (بالعربية 🇸🇦)</label>
+                      <label className="admin-label">عنوان المرحلة (بالعربية)</label>
                       <input
                         type="text"
                         value={ms.titleAr || ''}
@@ -1866,20 +1979,28 @@ export const AdminControlContent = ({
                         className="admin-input"
                       />
                     </div>
-
                     <div>
-                      <label style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{isAr ? 'الفترة الزمنية' : 'Period / Year'}</label>
+                      <label className="admin-label">{isAr ? 'الفترة الزمنية' : 'Period / Year'}</label>
                       <input
                         type="text"
                         value={ms.period || ''}
                         onChange={(e) => updateArrayItem('experienceMilestones', idx, 'period', e.target.value)}
                         className="admin-input"
-                        placeholder="2024 - 2025"
+                        placeholder="2024 - 2026"
                       />
                     </div>
-
-                    <div style={{ gridColumn: 'span 2' }}>
-                      <label style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Description (English)</label>
+                    <div>
+                      <label className="admin-label">{isAr ? 'رقم المرحلة' : 'Step Number'}</label>
+                      <input
+                        type="text"
+                        value={ms.step || ''}
+                        onChange={(e) => updateArrayItem('experienceMilestones', idx, 'step', e.target.value)}
+                        className="admin-input"
+                        placeholder="01"
+                      />
+                    </div>
+                    <div className="admin-span-2">
+                      <label className="admin-label">Description (English)</label>
                       <textarea
                         rows={2}
                         value={ms.descEn || ''}
@@ -1887,9 +2008,8 @@ export const AdminControlContent = ({
                         className="admin-input"
                       />
                     </div>
-
-                    <div style={{ gridColumn: 'span 2' }}>
-                      <label style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>الوصف (بالعربية 🇸🇦)</label>
+                    <div className="admin-span-2">
+                      <label className="admin-label">الوصف (بالعربية)</label>
                       <textarea
                         rows={2}
                         value={ms.descAr || ''}
@@ -1904,109 +2024,179 @@ export const AdminControlContent = ({
           </div>
         )}
 
-        {/* ==================== 7. CONTACT TAB ==================== */}
+        {/* ==================== 6. CONTACT & LINKS TAB ==================== */}
         {activeTab === 'contact' && (
           <div>
             <h4 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '6px' }}>
               {isAr ? 'معلومات التواصل وشبكات التواصل الاجتماعي' : 'Contact Info & Social Links'}
             </h4>
-            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '24px' }}>
-              {isAr ? 'تعديل الإيميل الرئيسي، رقم الهاتف، رابط الواتساب، وحسابات LinkedIn و GitHub و Upwork.' : 'Update primary email, phone number, location, WhatsApp link, LinkedIn, GitHub, Upwork, and social channels.'}
+            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', marginBottom: '22px' }}>
+              {isAr
+                ? 'أي رابط تعدله هنا يتحدث تلقائياً في قسم التواصل (Contact)، الفوتر أسفل الصفحة (Footer)، ونافذة السيرة الذاتية. اترك أي حقل فارغاً لإخفائه من الموقع.'
+                : 'Any link updated here syncs automatically to Contact, Footer, and Resume Modal. Leave any optional channel blank to hide it.'}
             </p>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+            <div className="admin-grid-2">
               <div>
-                <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
-                  {isAr ? 'البريد الإلكتروني الرئيسي' : 'Primary Contact Email'}
-                </label>
+                <label className="admin-label">{isAr ? 'البريد الإلكتروني الرئيسي' : 'Primary Contact Email'}</label>
                 <input
                   type="email"
                   value={formData.personalInfo?.email || ''}
                   onChange={(e) => updateNestedState('personalInfo.email', e.target.value)}
+                  placeholder="osama230105355@sut.edu.eg"
                   className="admin-input"
                 />
               </div>
 
               <div>
-                <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
-                  {isAr ? 'رقم الهاتف' : 'Phone Number'}
-                </label>
+                <label className="admin-label">{isAr ? 'رقم الهاتف' : 'Phone Number'}</label>
                 <input
                   type="text"
                   value={formData.personalInfo?.phone || ''}
                   onChange={(e) => updateNestedState('personalInfo.phone', e.target.value)}
+                  placeholder="+20 1556701167"
                   className="admin-input"
                 />
               </div>
 
               <div>
-                <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
-                  {isAr ? 'رابط حساب LinkedIn' : 'LinkedIn Profile URL'}
-                </label>
+                <label className="admin-label">{isAr ? 'رابط حساب LinkedIn' : 'LinkedIn Profile URL'}</label>
                 <input
-                  type="text"
+                  type="url"
                   value={formData.personalInfo?.linkedin || ''}
                   onChange={(e) => updateNestedState('personalInfo.linkedin', e.target.value)}
+                  placeholder="https://www.linkedin.com/in/osama-mohamed-4134b9380"
                   className="admin-input"
                 />
               </div>
 
               <div>
-                <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
-                  {isAr ? 'رابط حساب GitHub' : 'GitHub Profile URL'}
-                </label>
+                <label className="admin-label">{isAr ? 'رابط حساب GitHub' : 'GitHub Profile URL'}</label>
                 <input
-                  type="text"
+                  type="url"
                   value={formData.personalInfo?.github || ''}
                   onChange={(e) => updateNestedState('personalInfo.github', e.target.value)}
+                  placeholder="https://github.com/osamamoha32323"
                   className="admin-input"
                 />
               </div>
 
               <div>
-                <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
-                  {isAr ? 'رابط حساب Upwork' : 'Upwork Profile URL'}
-                </label>
+                <label className="admin-label">{isAr ? 'رابط البورتفوليو الرسمي' : 'Portfolio Website URL'}</label>
                 <input
-                  type="text"
-                  value={formData.personalInfo?.upwork || ''}
-                  onChange={(e) => updateNestedState('personalInfo.upwork', e.target.value)}
+                  type="url"
+                  value={formData.personalInfo?.portfolioUrl || ''}
+                  onChange={(e) => updateNestedState('personalInfo.portfolioUrl', e.target.value)}
+                  placeholder="https://portfolio--33.vercel.app"
                   className="admin-input"
                 />
               </div>
 
               <div>
-                <label style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', display: 'block', marginBottom: '6px' }}>
-                  {isAr ? 'رابط الواتساب المباشر (WhatsApp)' : 'WhatsApp Direct Link'}
-                </label>
+                <label className="admin-label">{isAr ? 'رابط الواتساب المباشر (WhatsApp)' : 'WhatsApp Direct Link'}</label>
                 <input
-                  type="text"
+                  type="url"
                   value={formData.personalInfo?.whatsapp || ''}
                   onChange={(e) => updateNestedState('personalInfo.whatsapp', e.target.value)}
+                  placeholder="https://wa.me/201556701167"
                   className="admin-input"
                 />
+              </div>
+
+              <div className="admin-span-2">
+                <label className="admin-label">
+                  {isAr ? 'رابط حساب Upwork (اختياري — اتركه فارغاً لإخفائه)' : 'Upwork Profile URL (Optional — leave empty to hide)'}
+                </label>
+                <input
+                  type="url"
+                  value={formData.personalInfo?.upwork || ''}
+                  onChange={(e) => updateNestedState('personalInfo.upwork', e.target.value)}
+                  placeholder="https://www.upwork.com/freelancers/..."
+                  className="admin-input"
+                />
+              </div>
+            </div>
+
+            {/* Live Link Verification Preview */}
+            <div
+              style={{
+                marginTop: '24px',
+                background: 'var(--bg-secondary)',
+                border: '1px solid var(--border-color)',
+                borderRadius: 'var(--radius-md)',
+                padding: '18px',
+              }}
+            >
+              <h5 style={{ fontSize: '0.95rem', fontWeight: 700, marginBottom: '12px', color: 'var(--accent-cyan)' }}>
+                {isAr ? 'معاينة الروابط كما ستظهر للزوار (بعد الحفظ)' : 'Live Link Preview (How visitors will see them)'}
+              </h5>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.86rem' }}>
+                {linkPreviewItems.map((item) => {
+                  const normalized = normalizeExternalUrl(item.value);
+                  return (
+                    <div
+                      key={item.label}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        flexWrap: 'wrap',
+                        gap: '8px',
+                        padding: '8px 12px',
+                        borderRadius: 'var(--radius-sm)',
+                        background: 'var(--bg-glass)',
+                        border: '1px solid var(--border-color)',
+                      }}
+                    >
+                      <strong>{item.label}</strong>
+                      {normalized ? (
+                        <a
+                          href={normalized}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{
+                            color: 'var(--accent-cyan)',
+                            textDecoration: 'none',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '5px',
+                          }}
+                        >
+                          <span dir="ltr">{formatDisplayUrl(normalized)}</span>
+                          <ExternalLink size={13} />
+                        </a>
+                      ) : (
+                        <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
+                          {isAr ? 'مخفي (الحقل فارغ)' : 'Hidden (empty)'}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             </div>
           </div>
         )}
 
-        {/* ==================== 8. INBOX TAB ==================== */}
+        {/* ==================== 7. INBOX TAB ==================== */}
         {activeTab === 'inbox' && (
           <div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', flexWrap: 'wrap', gap: '10px' }}>
               <div>
                 <h4 style={{ fontSize: '1.25rem', fontWeight: 700, marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '10px' }}>
                   <Inbox size={22} color="#f97316" />
                   {isAr ? 'صندوق طلبات العملاء' : 'Client Contact Inbox'}
                   {unreadCount > 0 && (
-                    <span style={{
-                      background: '#f97316',
-                      color: '#fff',
-                      borderRadius: '999px',
-                      fontSize: '0.75rem',
-                      fontWeight: 800,
-                      padding: '2px 10px',
-                    }}>
+                    <span
+                      style={{
+                        background: '#f97316',
+                        color: '#fff',
+                        borderRadius: '999px',
+                        fontSize: '0.75rem',
+                        fontWeight: 800,
+                        padding: '2px 10px',
+                      }}
+                    >
                       {unreadCount} {isAr ? 'جديد' : 'new'}
                     </span>
                   )}
@@ -2016,13 +2206,20 @@ export const AdminControlContent = ({
                 </p>
               </div>
               <button
+                type="button"
                 onClick={fetchContactRequests}
                 disabled={requestsLoading}
                 style={{
-                  display: 'inline-flex', alignItems: 'center', gap: '8px',
-                  padding: '8px 16px', borderRadius: 'var(--radius-sm)',
-                  background: 'var(--bg-glass)', border: '1px solid var(--border-color)',
-                  color: 'var(--text-secondary)', fontSize: '0.85rem', cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  padding: '8px 16px',
+                  borderRadius: 'var(--radius-sm)',
+                  background: 'var(--bg-glass)',
+                  border: '1px solid var(--border-color)',
+                  color: 'var(--text-secondary)',
+                  fontSize: '0.85rem',
+                  cursor: 'pointer',
                   opacity: requestsLoading ? 0.6 : 1,
                 }}
               >
@@ -2040,116 +2237,141 @@ export const AdminControlContent = ({
               )}
 
               {!requestsLoading && contactRequests.length === 0 && (
-                <div style={{
-                  textAlign: 'center', padding: '60px 20px',
-                  background: 'var(--bg-secondary)', borderRadius: 'var(--radius-md)',
-                  border: '1px dashed var(--border-color)', color: 'var(--text-muted)',
-                }}>
+                <div
+                  style={{
+                    textAlign: 'center',
+                    padding: '60px 20px',
+                    background: 'var(--bg-secondary)',
+                    borderRadius: 'var(--radius-md)',
+                    border: '1px dashed var(--border-color)',
+                    color: 'var(--text-muted)',
+                  }}
+                >
                   <Inbox size={40} style={{ marginBottom: '12px', opacity: 0.4 }} />
                   <p style={{ fontSize: '1rem', fontWeight: 600 }}>{isAr ? 'لا توجد طلبات بعد' : 'No requests yet'}</p>
-                  <p style={{ fontSize: '0.85rem', marginTop: '4px' }}>{isAr ? 'سيظهر هنا كل عميل يتواصل معك عبر الموقع' : 'Client submissions will appear here'}</p>
+                  <p style={{ fontSize: '0.85rem', marginTop: '4px' }}>
+                    {isAr ? 'سيظهر هنا كل عميل يتواصل معك عبر الموقع' : 'Client submissions will appear here'}
+                  </p>
                 </div>
               )}
 
-              {!requestsLoading && contactRequests.map((req) => (
-                <div
-                  key={req.id}
-                  style={{
-                    background: req.is_read ? 'var(--bg-secondary)' : 'rgba(249,115,22,0.06)',
-                    border: req.is_read ? '1px solid var(--border-color)' : '1px solid rgba(249,115,22,0.35)',
-                    borderRadius: 'var(--radius-md)',
-                    padding: '20px 22px',
-                    position: 'relative',
-                    transition: 'all 0.3s ease',
-                  }}
-                >
-                  {/* Unread dot */}
-                  {!req.is_read && (
-                    <span style={{
-                      position: 'absolute', top: '18px', right: isAr ? 'auto' : '18px', left: isAr ? '18px' : 'auto',
-                      width: '10px', height: '10px', borderRadius: '50%',
-                      background: '#f97316', boxShadow: '0 0 8px #f97316',
-                    }} />
-                  )}
-
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px' }}>
-                    <div>
-                      <h5 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '4px' }}>
-                        {req.name}
-                        {!req.is_read && (
-                          <span style={{
-                            marginRight: '8px', marginLeft: '8px',
-                            background: 'rgba(249,115,22,0.2)', color: '#f97316',
-                            fontSize: '0.7rem', fontWeight: 700, padding: '2px 8px',
-                            borderRadius: '999px', border: '1px solid rgba(249,115,22,0.4)',
-                          }}>{isAr ? 'جديد' : 'NEW'}</span>
-                        )}
-                      </h5>
-                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                          <Mail size={13} /> {req.email}
-                        </span>
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                          <Phone size={13} /> {req.phone}
-                        </span>
-                        {req.country && (
+              {!requestsLoading &&
+                contactRequests.map((req) => (
+                  <div
+                    key={req.id}
+                    style={{
+                      background: req.is_read ? 'var(--bg-secondary)' : 'rgba(249,115,22,0.06)',
+                      border: req.is_read ? '1px solid var(--border-color)' : '1px solid rgba(249,115,22,0.35)',
+                      borderRadius: 'var(--radius-md)',
+                      padding: '20px 22px',
+                      position: 'relative',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '14px', gap: '12px', flexWrap: 'wrap' }}>
+                      <div>
+                        <h5 style={{ fontSize: '1rem', fontWeight: 700, marginBottom: '4px' }}>
+                          {req.name}
+                          {!req.is_read && (
+                            <span
+                              style={{
+                                marginInlineStart: '8px',
+                                background: 'rgba(249,115,22,0.2)',
+                                color: '#f97316',
+                                fontSize: '0.7rem',
+                                fontWeight: 700,
+                                padding: '2px 8px',
+                                borderRadius: '999px',
+                                border: '1px solid rgba(249,115,22,0.4)',
+                              }}
+                            >
+                              {isAr ? 'جديد' : 'NEW'}
+                            </span>
+                          )}
+                        </h5>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
                           <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                            <MapPin size={13} /> {req.country}
+                            <Mail size={13} /> {req.email}
                           </span>
+                          <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                            <Phone size={13} /> {req.phone}
+                          </span>
+                          {req.country && (
+                            <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                              <MapPin size={13} /> {req.country}
+                            </span>
+                          )}
+                          <span style={{ display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--text-muted)' }}>
+                            <Clock size={13} />
+                            {new Date(req.created_at).toLocaleString(isAr ? 'ar-EG' : 'en-US', {
+                              dateStyle: 'medium',
+                              timeStyle: 'short',
+                            })}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
+                        {!req.is_read && (
+                          <button
+                            type="button"
+                            onClick={() => markAsRead(req.id)}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                              padding: '6px 12px',
+                              borderRadius: 'var(--radius-sm)',
+                              background: 'rgba(34,197,94,0.1)',
+                              border: '1px solid rgba(34,197,94,0.3)',
+                              color: '#22c55e',
+                              fontSize: '0.78rem',
+                              cursor: 'pointer',
+                              fontWeight: 600,
+                            }}
+                          >
+                            <Eye size={14} />
+                            <span>{isAr ? 'تحديد مقروء' : 'Mark Read'}</span>
+                          </button>
                         )}
-                        <span style={{ display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--text-muted)' }}>
-                          <Clock size={13} />
-                          {new Date(req.created_at).toLocaleString(isAr ? 'ar-EG' : 'en-US', {
-                            dateStyle: 'medium', timeStyle: 'short'
-                          })}
-                        </span>
+                        <button
+                          type="button"
+                          onClick={() => deleteRequest(req.id)}
+                          aria-label="Delete request"
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            padding: '6px 10px',
+                            borderRadius: 'var(--radius-sm)',
+                            background: 'rgba(239,68,68,0.1)',
+                            border: '1px solid rgba(239,68,68,0.3)',
+                            color: '#ef4444',
+                            fontSize: '0.78rem',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <Trash2 size={14} />
+                        </button>
                       </div>
                     </div>
 
-                    <div style={{ display: 'flex', gap: '8px', flexShrink: 0 }}>
-                      {!req.is_read && (
-                        <button
-                          onClick={() => markAsRead(req.id)}
-                          title={isAr ? 'تحديد كمقروء' : 'Mark as read'}
-                          style={{
-                            display: 'inline-flex', alignItems: 'center', gap: '6px',
-                            padding: '6px 12px', borderRadius: 'var(--radius-sm)',
-                            background: 'rgba(34,197,94,0.1)', border: '1px solid rgba(34,197,94,0.3)',
-                            color: '#22c55e', fontSize: '0.78rem', cursor: 'pointer', fontWeight: 600,
-                          }}
-                        >
-                          <Eye size={14} />
-                          <span>{isAr ? 'تحديد مقروء' : 'Mark Read'}</span>
-                        </button>
-                      )}
-                      <button
-                        onClick={() => deleteRequest(req.id)}
-                        title={isAr ? 'حذف الطلب' : 'Delete request'}
-                        style={{
-                          display: 'inline-flex', alignItems: 'center', gap: '6px',
-                          padding: '6px 10px', borderRadius: 'var(--radius-sm)',
-                          background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.3)',
-                          color: '#ef4444', fontSize: '0.78rem', cursor: 'pointer',
-                        }}
-                      >
-                        <Trash2 size={14} />
-                      </button>
+                    <div
+                      style={{
+                        background: 'var(--bg-glass)',
+                        borderRadius: 'var(--radius-sm)',
+                        padding: '12px 16px',
+                        border: '1px solid var(--border-color)',
+                      }}
+                    >
+                      <p style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--accent-cyan)', marginBottom: '6px' }}>
+                        {isAr ? 'الموضوع:' : 'Subject:'} {req.subject}
+                      </p>
+                      <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>
+                        {req.message}
+                      </p>
                     </div>
                   </div>
-
-                  <div style={{
-                    background: 'var(--bg-glass)', borderRadius: 'var(--radius-sm)',
-                    padding: '12px 16px', border: '1px solid var(--border-color)',
-                  }}>
-                    <p style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--accent-cyan)', marginBottom: '6px' }}>
-                      {isAr ? 'الموضوع:' : 'Subject:'} {req.subject}
-                    </p>
-                    <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>
-                      {req.message}
-                    </p>
-                  </div>
-                </div>
-              ))}
+                ))}
             </div>
           </div>
         )}
@@ -2165,8 +2387,21 @@ export const AdminControlContent = ({
       )}
 
       <style>{`
-        @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+        .admin-label {
+          font-size: 0.78rem;
+          font-weight: 600;
+          color: var(--text-secondary);
+          display: block;
+          margin-bottom: 5px;
+        }
+        .admin-grid-2 {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 14px;
+        }
+        .admin-span-2 {
+          grid-column: span 2;
+        }
         .admin-input {
           width: 100%;
           padding: 10px 14px;
@@ -2181,6 +2416,26 @@ export const AdminControlContent = ({
         .admin-input:focus {
           border-color: var(--accent-cyan);
           box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.15);
+        }
+        @media (max-width: 900px) {
+          .admin-layout {
+            flex-direction: column !important;
+            overflow: visible !important;
+          }
+          .admin-sidebar {
+            width: 100% !important;
+            flex-direction: row !important;
+            flex-wrap: wrap;
+            border-right: none !important;
+            border-left: none !important;
+            border-bottom: 1px solid var(--border-color);
+          }
+          .admin-grid-2 {
+            grid-template-columns: 1fr;
+          }
+          .admin-span-2 {
+            grid-column: span 1;
+          }
         }
       `}</style>
     </div>

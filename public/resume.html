@@ -21,187 +21,186 @@
       width: 210mm;
       min-height: 297mm;
       margin: 0 auto;
-      padding: 36px 48px;
-      line-height: 1.45;
+      padding: 34px 46px 28px 46px;
+      line-height: 1.42;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
 
     /* HEADER */
-    .header {
-      margin-bottom: 14px;
-    }
     .header h1 {
-      font-size: 26px;
+      font-size: 25px;
       font-weight: 800;
-      color: #0f2c59;
-      letter-spacing: 0.5px;
-      margin-bottom: 2px;
+      color: #0f172a;
+      letter-spacing: 0.4px;
+      margin-bottom: 3px;
       text-transform: uppercase;
     }
     .header .tagline {
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 700;
-      color: #0284c7;
+      color: #1d4ed8;
       margin-bottom: 6px;
     }
-    .header .contact-line {
-      font-size: 11px;
-      color: #475569;
-      display: flex;
-      gap: 16px;
-      flex-wrap: wrap;
-      font-weight: 500;
+    .header .contact-row {
+      font-size: 10.6px;
+      color: #1e293b;
+      line-height: 1.55;
     }
-    .header .contact-line a {
-      color: #0284c7;
+    .header .contact-row strong {
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .header .contact-row a {
+      color: #1e293b;
       text-decoration: none;
+    }
+    .header .sep {
+      color: #94a3b8;
+      margin: 0 7px;
     }
     .header-divider {
       height: 2px;
-      background-color: #0f2c59;
+      background-color: #0f172a;
       margin-top: 10px;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       border: none;
     }
 
     /* SECTION HEADERS */
     .section-title {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 800;
-      color: #0f2c59;
+      color: #0f172a;
       text-transform: uppercase;
-      letter-spacing: 0.8px;
-      margin-top: 14px;
-      margin-bottom: 8px;
-      padding-bottom: 3px;
-      border-bottom: 1px solid #cbd5e1;
+      letter-spacing: 0.4px;
+      margin-top: 12px;
+      margin-bottom: 6px;
     }
 
-    /* SECTION 1: SUMMARY */
+    /* SUMMARY */
     .summary-text {
-      font-size: 11px;
+      font-size: 10.6px;
       color: #334155;
-      line-height: 1.55;
+      line-height: 1.52;
       text-align: justify;
     }
 
-    /* SECTION 2: EDUCATION */
+    /* EDUCATION */
     .edu-row {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
-      margin-bottom: 2px;
+      align-items: baseline;
+      font-size: 11px;
     }
-    .edu-school {
-      font-size: 12px;
+    .edu-left {
+      color: #1e293b;
+    }
+    .edu-left strong {
       font-weight: 700;
-      color: #0f2c59;
+      color: #0f172a;
     }
     .edu-date {
-      font-size: 11px;
-      font-weight: 700;
-      color: #475569;
-    }
-    .edu-degree {
-      font-size: 11px;
-      font-style: italic;
-      color: #475569;
+      font-size: 10.6px;
+      color: #334155;
+      font-weight: 500;
     }
 
-    /* SECTION 3: SKILLS GRID */
+    /* TECHNICAL SKILLS */
     .skills-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 11px;
+      font-size: 10.6px;
     }
     .skills-table td {
-      padding: 3px 0;
+      padding: 2px 0;
       vertical-align: top;
     }
     .skills-label {
-      width: 130px;
+      width: 158px;
       font-weight: 700;
-      color: #0f2c59;
+      color: #0f172a;
     }
     .skills-val {
       color: #334155;
     }
 
-    /* SECTION 4: PROJECTS */
+    /* PROJECTS */
     .project-item {
       margin-bottom: 10px;
     }
     .project-header {
       display: flex;
+      justify-content: space-between;
       align-items: baseline;
-      gap: 8px;
+      gap: 12px;
     }
     .project-title {
-      font-size: 12px;
+      font-size: 11.4px;
       font-weight: 700;
-      color: #0f2c59;
+      color: #0f172a;
     }
     .project-url {
-      font-size: 10.5px;
-      font-style: italic;
-      color: #0284c7;
+      font-size: 10.6px;
+      font-weight: 700;
+      color: #1d4ed8;
       text-decoration: none;
     }
     .project-stack {
-      font-size: 10px;
-      color: #64748b;
+      font-size: 10.4px;
+      color: #334155;
       margin-top: 1px;
       margin-bottom: 4px;
-      font-weight: 600;
+    }
+    .project-stack strong {
+      color: #0f172a;
+      font-weight: 700;
     }
     .project-bullets {
       list-style-type: disc;
       padding-left: 16px;
-      font-size: 10.5px;
+      font-size: 10.4px;
       color: #334155;
-      line-height: 1.45;
+      line-height: 1.46;
     }
     .project-bullets li {
       margin-bottom: 2px;
     }
 
-    /* SECTION 5: CERTIFICATIONS */
+    /* CERTIFICATIONS */
     .cert-item {
-      margin-bottom: 8px;
-    }
-    .cert-row {
       display: flex;
       justify-content: space-between;
-      align-items: flex-start;
+      align-items: baseline;
+      gap: 16px;
+      margin-bottom: 5px;
+      font-size: 10.6px;
     }
-    .cert-name {
-      font-size: 11.5px;
+    .cert-left {
+      color: #334155;
+    }
+    .cert-left strong {
+      color: #0f172a;
       font-weight: 700;
-      color: #0f2c59;
     }
     .cert-date {
-      font-size: 10.5px;
       font-weight: 700;
-      color: #475569;
-    }
-    .cert-issuer {
-      font-size: 10.5px;
-      font-style: italic;
-      color: #64748b;
+      color: #0f172a;
+      white-space: nowrap;
     }
 
-    /* SECTION 6: SOFT SKILLS */
+    /* SOFT SKILLS */
     .soft-skills-line {
-      font-size: 11px;
+      font-size: 10.6px;
       color: #334155;
-      font-weight: 500;
+      line-height: 1.5;
     }
 
     @media print {
       body {
         width: 100%;
-        padding: 24px 36px;
+        min-height: auto;
+        padding: 32px 44px 24px 44px;
       }
     }
   </style>
@@ -211,122 +210,122 @@
   <!-- HEADER -->
   <div class="header">
     <h1>OSAMA MOHAMED ZAITOUN</h1>
-    <div class="tagline">Cybersecurity Student &amp; Full Stack Web Developer</div>
-    <div class="contact-line">
-      <span>Phone: +20 1556701167</span>
-      <span>Email: osama.mohamedr3d33@gmail.com</span>
-      <span>Portfolio: <a href="https://edku-overseas.com" target="_blank">edku-overseas.com</a></span>
-      <span>GitHub: <a href="https://github.com/osama-mohamed" target="_blank">github.com/osama-mohamed</a></span>
+    <div class="tagline">Full-Stack Web Developer | Software Engineer</div>
+    <div class="contact-row">
+      <strong>Phone:</strong> +20 1556701167
+      <span class="sep">|</span>
+      <strong>Email:</strong> <a href="mailto:osama230105355@sut.edu.eg">osama230105355@sut.edu.eg</a>
+      <span class="sep">|</span>
+      <strong>Portfolio:</strong> <a href="https://portfolio--33.vercel.app" target="_blank">portfolio--33.vercel.app</a>
     </div>
-    <hr class="header-divider"/>
+    <div class="contact-row">
+      <strong>LinkedIn:</strong> <a href="https://www.linkedin.com/in/osama-mohamed-4134b9380" target="_blank">linkedin.com/in/osama-mohamed-4134b9380</a>
+      <span class="sep">|</span>
+      <strong>GitHub:</strong> <a href="https://github.com/osamamoha32323" target="_blank">github.com/osamamoha32323</a>
+    </div>
+    <hr class="header-divider" />
   </div>
 
-  <!-- SUMMARY -->
+  <!-- PROFESSIONAL SUMMARY -->
   <div class="section-title">PROFESSIONAL SUMMARY</div>
   <p class="summary-text">
-    Driven Cybersecurity student and Full-Stack Developer with practical experience in web application engineering, workflow automation, and business system deployment. Proficient in building modern, responsive applications using React and Node.js alongside automating complex operational tasks with Python. Passionate about software engineering, network security, and delivering production-ready digital solutions for growing enterprises.
+    Full-Stack Web Developer specializing in designing, developing, and deploying modern web applications and business management systems. Experienced in building responsive frontend interfaces, developing backend services, integrating RESTful APIs, and managing relational databases. Proficient in React.js, Node.js, Express.js, PostgreSQL, and Prisma ORM, with additional programming experience in Python. Knowledgeable in application deployment, containerization, and secure web development practices. Focused on delivering scalable, efficient, maintainable, and user-centered software solutions that address real-world business requirements.
   </p>
 
   <!-- EDUCATION -->
   <div class="section-title">EDUCATION</div>
   <div class="edu-row">
-    <span class="edu-school">Elsewedy University of Technology (SUT)</span>
-    <span class="edu-date">Expected Graduation: 2027</span>
+    <div class="edu-left">
+      <strong>Elsewedy University of Technology (SUT)</strong> &mdash; Bachelor of Engineering Technology
+    </div>
+    <div class="edu-date">Expected Graduation: 2027</div>
   </div>
-  <div class="edu-degree">Bachelor of Engineering Technology &ndash; Cybersecurity</div>
 
   <!-- TECHNICAL SKILLS -->
   <div class="section-title">TECHNICAL SKILLS</div>
   <table class="skills-table">
     <tr>
-      <td class="skills-label">Programming</td>
-      <td class="skills-val">Python, JavaScript (ES6+), SQL, HTML5, CSS3</td>
+      <td class="skills-label">Programming Languages:</td>
+      <td class="skills-val">JavaScript (ES6+), Python, HTML5, CSS3</td>
     </tr>
     <tr>
-      <td class="skills-label">Front-End</td>
+      <td class="skills-label">Frontend Development:</td>
       <td class="skills-val">React.js, Vite, Tailwind CSS, Responsive Web Design</td>
     </tr>
     <tr>
-      <td class="skills-label">Back-End</td>
-      <td class="skills-val">Node.js, Express.js, RESTful APIs, JWT Authentication</td>
+      <td class="skills-label">Backend Development:</td>
+      <td class="skills-val">Node.js, Express.js, RESTful APIs</td>
     </tr>
     <tr>
-      <td class="skills-label">Database</td>
-      <td class="skills-val">PostgreSQL, Prisma ORM, SQL Query Indexing</td>
+      <td class="skills-label">Database Management:</td>
+      <td class="skills-val">PostgreSQL, Prisma ORM, SQL, Database Design</td>
     </tr>
     <tr>
-      <td class="skills-label">Cybersecurity</td>
-      <td class="skills-val">Networking Fundamentals, Linux Basics, Python Automation, OWASP Top 10 Hardening</td>
+      <td class="skills-label">DevOps &amp; Deployment:</td>
+      <td class="skills-val">Docker, Linux, Nginx, Vercel</td>
     </tr>
     <tr>
-      <td class="skills-label">Tools &amp; Platforms</td>
-      <td class="skills-val">Git, GitHub, VS Code, Postman, Vercel, Supabase</td>
+      <td class="skills-label">Development Tools:</td>
+      <td class="skills-val">Git, GitHub, VS Code, Postman</td>
+    </tr>
+    <tr>
+      <td class="skills-label">Additional Knowledge:</td>
+      <td class="skills-val">Secure Web Development, Application Security Fundamentals</td>
     </tr>
   </table>
 
-  <!-- KEY PROJECTS -->
-  <div class="section-title">KEY PROJECTS</div>
-  
+  <!-- PROFESSIONAL PROJECTS -->
+  <div class="section-title">PROFESSIONAL PROJECTS</div>
+
   <div class="project-item">
     <div class="project-header">
-      <span class="project-title">Ryan Trading Business Website</span>
-      <a href="https://edku-overseas.com" target="_blank" class="project-url">edku-overseas.com</a>
+      <span class="project-title">1. Ryan Trading &ndash; International Business Website</span>
+      <a href="https://www.ryan-trading.com" target="_blank" class="project-url">Website: ryan-trading.com</a>
     </div>
-    <div class="project-stack">Tech Stack: React, Node.js, PostgreSQL, Prisma ORM, Tailwind CSS</div>
+    <div class="project-stack"><strong>Technologies:</strong> React.js, Node.js, Express.js, PostgreSQL, Prisma ORM, Tailwind CSS</div>
     <ul class="project-bullets">
-      <li>Engineered a full-stack web application for an international import &amp; export enterprise.</li>
-      <li>Built responsive UI components, product management workflows, and corporate profile modules.</li>
-      <li>Developed and integrated REST APIs connected to PostgreSQL via Prisma ORM.</li>
+      <li>Developed a full-stack web application for an international import and export business.</li>
+      <li>Built responsive frontend interfaces and backend services to support business operations.</li>
+      <li>Designed and integrated RESTful APIs connecting frontend components with backend services.</li>
+      <li>Integrated PostgreSQL database management using Prisma ORM.</li>
+      <li>Implemented product management workflows and corporate information modules.</li>
+      <li>Structured application components and database interactions to support maintainability and efficient data management.</li>
     </ul>
   </div>
 
   <div class="project-item">
     <div class="project-header">
-      <span class="project-title">Codexa Portfolio &amp; Agency Platform</span>
-      <a href="https://github.com/osama-mohamed/codexa-agency-platform" target="_blank" class="project-url">github.com/osama-mohamed/codexa-agency-platform</a>
+      <span class="project-title">2. Codexa &ndash; Software Solutions Company Website</span>
+      <a href="https://codexa-xx.vercel.app" target="_blank" class="project-url">Website: codexa-xx.vercel.app</a>
     </div>
-    <div class="project-stack">Tech Stack: React, Vite, Tailwind CSS, Vercel</div>
+    <div class="project-stack"><strong>Technologies:</strong> React.js, Vite, Tailwind CSS, Vercel</div>
     <ul class="project-bullets">
-      <li>Designed and built an interactive personal portfolio featuring bilingual support (Arabic &amp; English).</li>
-      <li>Implemented modern visual UI animations, custom cost calculator, and consultation booking engine.</li>
-    </ul>
-  </div>
-
-  <div class="project-item">
-    <div class="project-header">
-      <span class="project-title">Python Workflow Automation Suite</span>
-      <a href="https://github.com/osama-mohamed/python-automation-suite" target="_blank" class="project-url">github.com/osama-mohamed/python-automation-suite</a>
-    </div>
-    <div class="project-stack">Tech Stack: Python, Selenium, BeautifulSoup, Pandas, REST APIs</div>
-    <ul class="project-bullets">
-      <li>Developed custom Python scripts to automate repetitive operational processes and daily workflows.</li>
-      <li>Built utility tools for efficient data processing, web scraping pipelines, and automated task execution.</li>
+      <li>Designed and developed a professional company website showcasing software development services and digital business solutions.</li>
+      <li>Implemented responsive user interfaces with bilingual support (Arabic and English).</li>
+      <li>Developed interactive components and modern animations to enhance user engagement and overall experience.</li>
+      <li>Managed the development and deployment process to deliver a production-ready web application.</li>
     </ul>
   </div>
 
   <!-- CERTIFICATIONS -->
   <div class="section-title">CERTIFICATIONS</div>
-  
   <div class="cert-item">
-    <div class="cert-row">
-      <span class="cert-name">Network Addressing and Basic Troubleshooting</span>
-      <span class="cert-date">May 2026</span>
+    <div class="cert-left">
+      <strong>Network Addressing and Basic Troubleshooting</strong> &mdash; Cisco Networking Academy (SUT)
     </div>
-    <div class="cert-issuer">Cisco Networking Academy &ndash; Elsewedy University of Technology</div>
+    <div class="cert-date">May 2026</div>
   </div>
-
   <div class="cert-item">
-    <div class="cert-row">
-      <span class="cert-name">Programming Using Python Language</span>
-      <span class="cert-date">October 2023</span>
+    <div class="cert-left">
+      <strong>Programming Using Python Language</strong> &mdash; Arab Academy for Science, Technology &amp; Maritime Transport (AASTMT)
     </div>
-    <div class="cert-issuer">Arab Academy for Science, Technology &amp; Maritime Transport (AASTMT)</div>
+    <div class="cert-date">October 2023</div>
   </div>
 
   <!-- SOFT SKILLS -->
   <div class="section-title">SOFT SKILLS</div>
   <div class="soft-skills-line">
-    Problem Solving &bull; Communication &bull; Teamwork &bull; Time Management &bull; Fast Learner &bull; Attention to Detail
+    Problem Solving &bull; Analytical Thinking &bull; Communication &bull; Teamwork &bull; Time Management &bull; Adaptability &bull; Attention to Detail
   </div>
 
 </body>
